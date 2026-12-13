@@ -10,7 +10,13 @@ import org.lwjgl.glfw.GLFW;
 public class SpooferClientMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        KeyBinding openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.donutspoofer.open_menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "category.donutspoofer"));
+        KeyBinding openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.donutspoofer.open_menu", 
+            InputUtil.Type.KEYSYM, 
+            GLFW.GLFW_KEY_LEFT_ALT, 
+            KeyBinding.MISC_CATEGORY
+        ));
+        
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new SpooferScreen());
