@@ -1,5 +1,6 @@
 package com.donutspoofer;
 
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -59,20 +60,20 @@ public class SpooferScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (click.button() == 0) {
             int cx = (this.width - CARD_W) / 2;
             int cy = (this.height - (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF)) / 2;
             int toggleX = cx + CARD_W - 54;
             int toggleY = cy + 24;
             
-            if (mouseX >= toggleX && mouseX <= toggleX + 34 && mouseY >= toggleY && mouseY <= toggleY + 16) {
+            if (click.x() >= toggleX && click.x() <= toggleX + 34 && click.y() >= toggleY && click.y() <= toggleY + 16) {
                 SpooferConfig.enabled = !SpooferConfig.enabled;
                 refreshWidgets();
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
@@ -114,7 +115,6 @@ public class SpooferScreen extends Screen {
     @Override 
     public void tick() { 
         if (feedbackTimer > 0) feedbackTimer--; 
-        if (moneyInput != null) moneyInput.tick(); 
     }
     
     @Override 
