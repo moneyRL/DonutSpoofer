@@ -6,6 +6,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,8 +24,8 @@ public class InGameHudMixin {
         if (SpooferConfig.enabled) {
             String plain = Formatting.strip(text.getString());
             if (plain.contains("$")) {
-                MutableText spoofed = Text.literal("$ ").formatted(Formatting.GREEN, Formatting.BOLD)
-                        .append(Text.literal(MoneyFormatter.formatScoreboard(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
+                MutableText spoofed = Text.literal("$ ").setStyle(Style.EMPTY.withColor(Formatting.GREEN).withBold(false))
+                        .append(Text.literal(MoneyFormatter.formatScoreboard(SpooferConfig.spoofedBalance)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
                 context.drawText(textRenderer, spoofed, x, y, color, shadow);
                 return;
             }
