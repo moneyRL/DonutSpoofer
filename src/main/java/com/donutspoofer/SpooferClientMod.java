@@ -14,7 +14,7 @@ public class SpooferClientMod implements ClientModInitializer {
             "key.donutspoofer.open_menu", 
             InputUtil.Type.KEYSYM, 
             GLFW.GLFW_KEY_LEFT_ALT, 
-            "key.categories.misc"
+            KeyBinding.Category.MISC
         ));
         
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
