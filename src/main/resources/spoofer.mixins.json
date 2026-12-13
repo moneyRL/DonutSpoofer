@@ -5,7 +5,8 @@
   "client": [
     "InGameHudMixin",
     "ClientPlayNetworkHandlerMixin",
-    "ItemStackMixin"
+    "ItemStackMixin",
+    "ItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
