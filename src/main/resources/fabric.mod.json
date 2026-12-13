@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "donut-spoofer",
+  "version": "1.0.0",
+  "name": "DonutSMP Scoreboard Spoofer",
+  "description": "Client-side scoreboard spoofer for DonutSMP.",
+  "authors": ["You"],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.donutspoofer.SpooferClientMod"
+    ]
+  },
+  "mixins": [
+    "spoofer.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.2",
+    "fabric-api": "*",
+    "minecraft": "~1.21.11"
+  }
+}
