@@ -22,18 +22,18 @@ public class MoneyFormatter {
         }
     }
     public static String formatScoreboard(double amount) {
-        if (amount < 1_000) return String.valueOf((int) amount);
-        if (amount < 1_000_000) return String.format(Locale.US, "%.1fK", amount / 1_000.0);
-        if (amount < 100_000_000) return String.format(Locale.US, "%.1fM", amount / 1_000_000.0);
-        if (amount < 1_000_000_000) return String.format(Locale.US, "%dM", (int) (amount / 1_000_000.0));
-        if (amount < 1_000_000_000_000) return formatClean(amount / 1_000_000_000.0) + "B";
+        if (amount < 1_000.0) return String.valueOf((int) amount);
+        if (amount < 1_000_000.0) return String.format(Locale.US, "%.1fK", amount / 1_000.0);
+        if (amount < 100_000_000.0) return String.format(Locale.US, "%.1fM", amount / 1_000_000.0);
+        if (amount < 1_000_000_000.0) return String.format(Locale.US, "%dM", (int) (amount / 1_000_000.0));
+        if (amount < 1_000_000_000_000.0) return formatClean(amount / 1_000_000_000.0) + "B";
         return formatClean(amount / 1_000_000_000_000.0) + "T";
     }
     public static String formatChatAmount(double amount) {
-        if (amount < 1_000) return String.valueOf((int) amount);
-        if (amount < 1_000_000) return formatClean(amount / 1_000.0) + "k";
-        if (amount < 1_000_000_000) return formatClean(amount / 1_000_000.0) + "m";
-        if (amount < 1_000_000_000_000) return formatClean(amount / 1_000_000_000.0) + "b";
+        if (amount < 1_000.0) return String.valueOf((int) amount);
+        if (amount < 1_000_000.0) return formatClean(amount / 1_000.0) + "k";
+        if (amount < 1_000_000_000.0) return formatClean(amount / 1_000_000.0) + "m";
+        if (amount < 1_000_000_000_000.0) return formatClean(amount / 1_000_000_000.0) + "b";
         return formatClean(amount / 1_000_000_000_000.0) + "t";
     }
     private static String formatClean(double value) {
