@@ -31,14 +31,14 @@ public class SpooferClientMod implements ClientModInitializer {
                 boolean isJumpPressed = client.options.jumpKey.isPressed();
 
                 // Double Jump Detection
-                if (isJumpPressed && !wasJumpPressed && !client.player.isOnGround() && !client.player.isFallFlying()) {
+                if (isJumpPressed && !wasJumpPressed && !client.player.isOnGround() && !client.player.isGliding()) {
                     // Start gliding locally
                     client.player.startGliding();
                 }
                 wasJumpPressed = isJumpPressed;
                 
                 // Firework Boost Logic
-                if (client.player.isFallFlying() && client.options.useKey.isPressed() && client.player.getMainHandStack().isOf(Items.FIREWORK_ROCKET)) {
+                if (client.player.isGliding() && client.options.useKey.isPressed() && client.player.getMainHandStack().isOf(Items.FIREWORK_ROCKET)) {
                     Vec3d rotation = client.player.getRotationVec(1.0F);
                     Vec3d velocity = client.player.getVelocity();
                     // Apply client-side boost
