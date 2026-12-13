@@ -59,8 +59,15 @@ public class SpooferScreen extends Screen {
         this.renderBackground(context, mouseX, mouseY, delta);
         int cx = (this.width - CARD_W) / 2;
         int cy = (this.height - (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF)) / 2;
+        
         context.fill(cx, cy, cx + CARD_W, cy + (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF), 0xF012151C);
-        context.drawBorder(cx, cy, CARD_W, (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF), SpooferConfig.enabled ? 0xFF10B981 : 0xFF2A3140);
+        
+        int borderColor = SpooferConfig.enabled ? 0xFF10B981 : 0xFF2A3140;
+        context.fill(cx, cy, cx + CARD_W, cy + 1, borderColor);
+        context.fill(cx, cy + (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF) - 1, cx + CARD_W, cy + (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF), borderColor);
+        context.fill(cx, cy, cx + 1, cy + (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF), borderColor);
+        context.fill(cx + CARD_W - 1, cy, cx + CARD_W, cy + (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF), borderColor);
+
         context.drawHorizontalLine(cx + 4, cx + CARD_W - 4, cy + 18, 0xFF1E2430);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, cx + CARD_W / 2, cy + 4, 0xFFFFFF);
         context.drawTextWithShadow(this.textRenderer, Text.literal("Enable Spoofer"), cx + 12, cy + 28, 0xFFE5E7EB);
@@ -69,6 +76,7 @@ public class SpooferScreen extends Screen {
         context.fill(toggleX, toggleY, toggleX + 34, toggleY + 16, SpooferConfig.enabled ? 0xFF22C55E : 0xFF374151);
         int thumbX = SpooferConfig.enabled ? toggleX + 20 : toggleX + 2;
         context.fill(thumbX, toggleY + 2, thumbX + 12, toggleY + 14, 0xFFFFFFFF);
+        
         if (SpooferConfig.enabled) {
             context.drawTextWithShadow(this.textRenderer, Text.literal("Set Money"), cx + 12, cy + 46, 0xFF9CA3AF);
             if (moneyInput != null) moneyInput.render(context, mouseX, mouseY, delta);
@@ -76,6 +84,7 @@ public class SpooferScreen extends Screen {
             if (feedbackTimer > 0) context.drawCenteredTextWithShadow(this.textRenderer, feedbackText, cx + CARD_W / 2, cy + 108, 0xFFFFFF);
         }
     }
-    @Override public void tick() { if (feedbackTimer > 0) feedbackTimer--; if (moneyInput != null) moneyInput.tick(); }
+    
+    @Override public void tick() { if (feedbackTimer > 0) feedbackTimer--; }
     @Override public boolean shouldPause() { return false; }
 }
