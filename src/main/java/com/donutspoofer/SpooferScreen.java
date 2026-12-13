@@ -22,12 +22,9 @@ public class SpooferScreen extends Screen {
 
     @Override
     protected void init() {
+        super.init();
         int centerX = (this.width - CARD_W) / 2;
         int startY = (this.height - CARD_H_ON) / 2;
-        this.addDrawableChild(ButtonWidget.builder(Text.empty(), b -> {
-            SpooferConfig.enabled = !SpooferConfig.enabled;
-            refreshWidgets();
-        }).dimensions(centerX + CARD_W - 54, startY + 24, 36, 18).build());
 
         moneyInput = new TextFieldWidget(this.textRenderer, centerX + 12, startY + 58, CARD_W - 24, 20, Text.literal("Money"));
         moneyInput.setMaxLength(32);
@@ -45,18 +42,43 @@ public class SpooferScreen extends Screen {
             feedbackTimer = 40;
         }).dimensions(centerX + 12, startY + 82, CARD_W - 24, 20).build();
         this.addDrawableChild(setButton);
+        
         refreshWidgets();
     }
 
     private void refreshWidgets() {
         boolean on = SpooferConfig.enabled;
-        if (moneyInput != null) { moneyInput.visible = on; moneyInput.setEditable(on); }
-        if (setButton != null) { setButton.visible = on; setButton.active = on; }
+        if (moneyInput != null) { 
+            moneyInput.visible = on; 
+            moneyInput.setEditable(on); 
+        }
+        if (setButton != null) { 
+            setButton.visible = on; 
+            setButton.active = on; 
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            int cx = (this.width - CARD_W) / 2;
+            int cy = (this.height - (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF)) / 2;
+            int toggleX = cx + CARD_W - 54;
+            int toggleY = cy + 24;
+            
+            if (mouseX >= toggleX && mouseX <= toggleX + 34 && mouseY >= toggleY && mouseY <= toggleY + 16) {
+                SpooferConfig.enabled = !SpooferConfig.enabled;
+                refreshWidgets();
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
+        
         int cx = (this.width - CARD_W) / 2;
         int cy = (this.height - (SpooferConfig.enabled ? CARD_H_ON : CARD_H_OFF)) / 2;
         
@@ -70,7 +92,9 @@ public class SpooferScreen extends Screen {
 
         context.drawHorizontalLine(cx + 4, cx + CARD_W - 4, cy + 18, 0xFF1E2430);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, cx + CARD_W / 2, cy + 4, 0xFFFFFF);
+        
         context.drawTextWithShadow(this.textRenderer, Text.literal("Enable Spoofer"), cx + 12, cy + 28, 0xFFE5E7EB);
+        
         int toggleX = cx + CARD_W - 54;
         int toggleY = cy + 24;
         context.fill(toggleX, toggleY, toggleX + 34, toggleY + 16, SpooferConfig.enabled ? 0xFF22C55E : 0xFF374151);
@@ -79,12 +103,22 @@ public class SpooferScreen extends Screen {
         
         if (SpooferConfig.enabled) {
             context.drawTextWithShadow(this.textRenderer, Text.literal("Set Money"), cx + 12, cy + 46, 0xFF9CA3AF);
-            if (moneyInput != null) moneyInput.render(context, mouseX, mouseY, delta);
-            if (setButton != null) setButton.render(context, mouseX, mouseY, delta);
-            if (feedbackTimer > 0) context.drawCenteredTextWithShadow(this.textRenderer, feedbackText, cx + CARD_W / 2, cy + 108, 0xFFFFFF);
+            if (feedbackTimer > 0) {
+                context.drawCenteredTextWithShadow(this.textRenderer, feedbackText, cx + CARD_W / 2, cy + 108, 0xFFFFFF);
+            }
         }
+        
+        super.render(context, mouseX, mouseY, delta);
     }
     
-    @Override public void tick() { if (feedbackTimer > 0) feedbackTimer--; }
-    @Override public boolean shouldPause() { return false; }
+    @Override 
+    public void tick() { 
+        if (feedbackTimer > 0) feedbackTimer--; 
+        if (moneyInput != null) moneyInput.tick(); 
+    }
+    
+    @Override 
+    public boolean shouldPause() { 
+        return false; 
+    }
 }
