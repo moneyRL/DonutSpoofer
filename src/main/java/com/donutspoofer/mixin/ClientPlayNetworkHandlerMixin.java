@@ -115,7 +115,9 @@ public class ClientPlayNetworkHandlerMixin {
             .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
             .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
 
+        // Send to BOTH chat AND middle of screen (Action Bar)
         player.sendMessage(text, false);
+        player.sendMessage(text, true);
     }
 
     private void sendBalanceMessage(String name, double amount) {
