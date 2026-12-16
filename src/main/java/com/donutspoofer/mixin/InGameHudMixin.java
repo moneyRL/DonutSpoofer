@@ -20,10 +20,9 @@ import java.util.regex.Pattern;
 @Mixin(InGameHud.class)
 public class InGameHudMixin {
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
-    private static final TextColor CLOCK_YELLOW = TextColor.fromRgb(0xFFFF55);
+    private static final TextColor BRIGHT_YELLOW = TextColor.fromRgb(0xFFFF00);
     private static final Pattern PLAYTIME_PATTERN = Pattern.compile("(?i).*\\d+\\s*d.*\\d+\\s*h.*");
 
-    // 1. Spoof the top Name (Objective Display Name)
     @Redirect(
         method = "renderScoreboardSidebar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/scoreboard/ScoreboardObjective;)V",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/scoreboard/ScoreboardObjective;getDisplayName()Lnet/minecraft/text/Text;")
@@ -36,7 +35,6 @@ public class InGameHudMixin {
         return objective.getDisplayName();
     }
 
-    // 2. Spoof the Scoreboard Lines (Money & Playtime only)
     @Redirect(
         method = "renderScoreboardSidebar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/scoreboard/ScoreboardObjective;)V",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/DrawContext;drawText(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;IIIZ)V")
@@ -45,25 +43,20 @@ public class InGameHudMixin {
         if (SpooferConfig.enabled) {
             String plain = Formatting.strip(text.getString()).trim();
 
-            // Money line
+            // Money line: explicitly bright neon green "$ " + white balance
             if (plain.contains("$")) {
-                MutableText spoofed = replaceWithIconColor(
-                    text,
-                    MoneyFormatter.formatScoreboard(SpooferConfig.spoofedBalance),
-                    NEON_GREEN
-                );
+                MutableText spoofed = Text.literal("$ ")
+                    .setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false))
+                    .append(Text.literal(MoneyFormatter.formatScoreboard(SpooferConfig.spoofedBalance))
+                        .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
                 context.drawText(textRenderer, spoofed, x, y, color, shadow);
                 return;
             }
 
-            // Playtime line (Xd Yh)
+            // Playtime line: bright pure yellow clock + white "Xd Yh"
             if (PLAYTIME_PATTERN.matcher(plain).matches()) {
                 String newPlaytime = SpooferConfig.spoofPlaytimeDays + "d " + SpooferConfig.spoofPlaytimeHours + "h";
-                MutableText spoofed = replaceWithIconColor(
-                    text,
-                    newPlaytime,
-                    CLOCK_YELLOW
-                );
+                MutableText spoofed = replaceWithIconColor(text, newPlaytime, BRIGHT_YELLOW);
                 context.drawText(textRenderer, spoofed, x, y, color, shadow);
                 return;
             }
