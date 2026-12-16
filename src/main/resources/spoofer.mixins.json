@@ -6,7 +6,6 @@
     "InGameHudMixin",
     "ClientPlayNetworkHandlerMixin",
     "ChatHudMixin",
-    "EntityRendererMixin",
     "PlayerEntityRendererMixin"
   ],
   "injectors": {
