@@ -1,5 +1,9 @@
 package com.donutspoofer;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.entity.player.PlayerEntity;
+
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -9,7 +13,6 @@ import java.util.regex.Pattern;
 public class PlayerBalanceTracker {
     private static final Map<String, Double> BALANCES = new HashMap<>();
     private static final Map<String, String> DISPLAY_NAMES = new HashMap<>();
-    // Allows dots like .moneyRL2808
     private static final Pattern CHAT_BAL_PATTERN = Pattern.compile("(?i)^([.A-Za-z0-9_]{2,17}) has .*?([0-9]+(?:\\.[0-9]+)?[kKmMbBtT]?)");
 
     public static String normalize(String ign) {
@@ -45,11 +48,10 @@ public class PlayerBalanceTracker {
 
     public static void addPayment(String ign, double amount) {
         if (ign == null || ign.trim().isEmpty()) return;
-        String key = normalize(ign);
+        String exact = getExactName(ign);
+        String key = normalize(exact);
         if (key.isEmpty()) return;
-        if (!DISPLAY_NAMES.containsKey(key)) {
-            DISPLAY_NAMES.put(key, ign.trim());
-        }
+        DISPLAY_NAMES.put(key, exact);
         double current = BALANCES.getOrDefault(key, 0.0);
         BALANCES.put(key, current + amount);
     }
@@ -67,6 +69,37 @@ public class PlayerBalanceTracker {
     public static String getDisplayName(String ign) {
         String key = normalize(ign);
         return DISPLAY_NAMES.getOrDefault(key, ign);
+    }
+
+    // Finds exact capitalization from nearby players / tab list / chat tracker
+    public static String getExactName(String ign) {
+        if (ign == null) return "";
+        String trimmed = ign.trim();
+
+        // 1. Check nearby world players
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.world != null) {
+            for (PlayerEntity player : client.world.getPlayers()) {
+                String name = player.getName().getString();
+                if (name.equalsIgnoreCase(trimmed)) {
+                    return name;
+                }
+            }
+        }
+
+        // 2. Check tab list
+        if (client != null && client.getNetworkHandler() != null) {
+            for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
+                String profileName = entry.getProfile().getName();
+                if (profileName.equalsIgnoreCase(trimmed)) {
+                    return profileName;
+                }
+            }
+        }
+
+        // 3. Fallback to stored display name
+        String stored = getDisplayName(trimmed);
+        return (stored != null && !stored.isEmpty()) ? stored : trimmed;
     }
 
     public static Map<String, Double> getAllBalances() {
