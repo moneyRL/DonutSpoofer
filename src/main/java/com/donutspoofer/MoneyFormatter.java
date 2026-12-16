@@ -41,7 +41,16 @@ public class MoneyFormatter {
         return String.format(Locale.US, "%,.0f", amount);
     }
 
-    // /pay and /bal chat (lowercase, no decimals for b/t)
+    // /pay main amount: UPPERCASE suffix (1M, 1B, 3K, 1T) matching DonutSMP
+    public static String formatPayAmount(double amount) {
+        if (amount < 1_000.0) return String.valueOf((int) amount);
+        if (amount < 1_000_000.0) return formatClean(amount / 1_000.0) + "K";
+        if (amount < 1_000_000_000.0) return formatClean(amount / 1_000_000.0) + "M";
+        if (amount < 1_000_000_000_000.0) return String.format(Locale.US, "%dB", (long) (amount / 1_000_000_000.0));
+        return String.format(Locale.US, "%dT", (long) (amount / 1_000_000_000_000.0));
+    }
+
+    // /pay tax amount: lowercase suffix (20k, 2m, 1b)
     public static String formatChatAmount(double amount) {
         if (amount < 1_000.0) return String.valueOf((int) amount);
         if (amount < 1_000_000.0) return formatClean(amount / 1_000.0) + "k";
