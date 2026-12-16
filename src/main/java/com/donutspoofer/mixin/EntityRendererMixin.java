@@ -8,6 +8,7 @@ import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.scoreboard.ScoreboardDisplaySlot;
 import net.minecraft.scoreboard.ScoreboardObjective;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
@@ -24,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class EntityRendererMixin {
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
 
-    // 1. Modify the render state's displayName for tracked players (works in 1.21.11)
+    // 1. Modify the render state's displayName for tracked players
     @Inject(method = "updateRenderState", at = @At("TAIL"), require = 0)
     private void spoofNametagState(Entity entity, EntityRenderState state, float tickDelta, CallbackInfo ci) {
         if (!SpooferConfig.enabled || !(entity instanceof PlayerEntity)) return;
@@ -46,10 +47,10 @@ public class EntityRendererMixin {
     // 2. Hide DonutSMP's original BELOW_NAME "$ 0" box when spoofer is enabled
     @Redirect(
         method = "renderLabelIfPresent",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/scoreboard/Scoreboard;getObjectiveForSlot(I)Lnet/minecraft/scoreboard/ScoreboardObjective;"),
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/scoreboard/Scoreboard;getObjectiveForSlot(Lnet/minecraft/scoreboard/ScoreboardDisplaySlot;)Lnet/minecraft/scoreboard/ScoreboardObjective;"),
         require = 0
     )
-    private ScoreboardObjective hideBelowNameObjective(Scoreboard scoreboard, int slot) {
+    private ScoreboardObjective hideBelowNameObjective(Scoreboard scoreboard, ScoreboardDisplaySlot slot) {
         if (SpooferConfig.enabled) {
             return null;
         }
