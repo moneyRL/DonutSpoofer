@@ -93,4 +93,47 @@ public class InGameHudMixin {
             Text first = original.getSiblings().get(0);
             MutableText iconCopy = first.copy();
 
-            // If first
+            // If first sibling contains both icon and old digits, strip digits from its end
+            String firstStr = first.getString();
+            if (firstStr.matches(".*\\d.*")) {
+                int cut = firstStr.length();
+                for (int i = 0; i < firstStr.length(); i++) {
+                    if (Character.isDigit(firstStr.charAt(i))) {
+                        cut = i;
+                        break;
+                    }
+                }
+                iconCopy = Text.literal(firstStr.substring(0, cut));
+                iconCopy.setStyle(first.getStyle());
+            }
+
+            if (overrideIconColor != null) {
+                iconCopy.setStyle(iconCopy.getStyle().withColor(overrideIconColor).withBold(false));
+            } else if (iconCopy.getStyle().getColor() == null && original.getStyle().getColor() != null) {
+                iconCopy.setStyle(iconCopy.getStyle().withColor(original.getStyle().getColor()));
+            }
+
+            result.append(iconCopy);
+        } else {
+            String raw = original.getString();
+            int cut = raw.length();
+            for (int i = 0; i < raw.length(); i++) {
+                if (Character.isDigit(raw.charAt(i))) {
+                    cut = i;
+                    break;
+                }
+            }
+            String prefix = raw.substring(0, cut);
+            MutableText prefixText = Text.literal(prefix);
+            if (overrideIconColor != null) {
+                prefixText.setStyle(Style.EMPTY.withColor(overrideIconColor).withBold(false));
+            } else if (original.getStyle().getColor() != null) {
+                prefixText.setStyle(original.getStyle());
+            }
+            result.append(prefixText);
+        }
+
+        result.append(Text.literal(newValue).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
+        return result;
+    }
+}
