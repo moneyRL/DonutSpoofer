@@ -71,12 +71,10 @@ public class PlayerBalanceTracker {
         return DISPLAY_NAMES.getOrDefault(key, ign);
     }
 
-    // Finds exact capitalization from nearby players / tab list / chat tracker
     public static String getExactName(String ign) {
         if (ign == null) return "";
         String trimmed = ign.trim();
 
-        // 1. Check nearby world players
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.world != null) {
             for (PlayerEntity player : client.world.getPlayers()) {
@@ -87,17 +85,15 @@ public class PlayerBalanceTracker {
             }
         }
 
-        // 2. Check tab list
         if (client != null && client.getNetworkHandler() != null) {
             for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
-                String profileName = entry.getProfile().getName();
+                String profileName = entry.getProfile().name();
                 if (profileName.equalsIgnoreCase(trimmed)) {
                     return profileName;
                 }
             }
         }
 
-        // 3. Fallback to stored display name
         String stored = getDisplayName(trimmed);
         return (stored != null && !stored.isEmpty()) ? stored : trimmed;
     }
