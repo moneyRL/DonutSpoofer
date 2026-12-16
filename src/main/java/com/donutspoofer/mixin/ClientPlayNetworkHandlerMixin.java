@@ -37,6 +37,7 @@ public class ClientPlayNetworkHandlerMixin {
                 return;
             }
             String target = parts[1];
+            String displayTarget = PlayerBalanceTracker.getDisplayName(target);
             double payAmount = MoneyFormatter.parseInput(parts[2]);
             if (payAmount <= 0) {
                 sendClientMessage(Text.literal("Invalid amount!").formatted(Formatting.RED));
@@ -60,7 +61,7 @@ public class ClientPlayNetworkHandlerMixin {
             }
 
             MutableText msg = Text.empty()
-                .append(Text.literal("You paid " + target + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
+                .append(Text.literal("You paid " + displayTarget + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(false)))
                 .append(Text.literal(MoneyFormatter.formatChatAmount(payAmount)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
                 .append(Text.literal(" (+").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)))
@@ -100,7 +101,7 @@ public class ClientPlayNetworkHandlerMixin {
                     }
                 } else if (PlayerBalanceTracker.hasBalance(target)) {
                     ci.cancel();
-                    sendBalanceMessage(target, PlayerBalanceTracker.getBalance(target));
+                    sendBalanceMessage(PlayerBalanceTracker.getDisplayName(target), PlayerBalanceTracker.getBalance(target));
                 }
             }
         }
@@ -115,7 +116,6 @@ public class ClientPlayNetworkHandlerMixin {
             .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
             .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
 
-        // Send to BOTH chat AND middle of screen (Action Bar)
         player.sendMessage(text, false);
         player.sendMessage(text, true);
     }
