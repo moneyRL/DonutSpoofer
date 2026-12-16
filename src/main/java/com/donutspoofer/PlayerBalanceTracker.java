@@ -7,7 +7,6 @@ import java.util.regex.Pattern;
 
 public class PlayerBalanceTracker {
     private static final Map<String, Double> BALANCES = new HashMap<>();
-    // Matches: "ab0dee has $ 270M" or "Drdonutt has 206B" or with custom glyph before amount
     private static final Pattern CHAT_BAL_PATTERN = Pattern.compile("(?i)^([A-Za-z0-9_]{2,16}) has .*?([0-9]+(?:\\.[0-9]+)?[kKmMbBtT]?)");
 
     public static void updateFromChat(String plainMessage) {
@@ -38,5 +37,9 @@ public class PlayerBalanceTracker {
 
     public static boolean hasBalance(String ign) {
         return ign != null && BALANCES.containsKey(ign.toLowerCase());
+    }
+
+    public static Map<String, Double> getAllBalances() {
+        return BALANCES;
     }
 }
