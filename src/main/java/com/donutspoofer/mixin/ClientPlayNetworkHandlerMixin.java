@@ -60,10 +60,11 @@ public class ClientPlayNetworkHandlerMixin {
                 player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.0f);
             }
 
+            // Paid amount uses UPPERCASE suffix (1M, 1B); tax keeps lowercase (20k)
             MutableText msg = Text.empty()
                 .append(Text.literal("You paid " + displayTarget + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(false)))
-                .append(Text.literal(MoneyFormatter.formatChatAmount(payAmount)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
+                .append(Text.literal(MoneyFormatter.formatPayAmount(payAmount)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
                 .append(Text.literal(" (+").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(true)))
                 .append(Text.literal(MoneyFormatter.formatChatAmount(taxAmount) + " tax)").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)));
