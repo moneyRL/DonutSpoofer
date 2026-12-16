@@ -26,37 +26,28 @@ public class MoneyFormatter {
         }
     }
 
-    // Scoreboard & /bal abbreviated display (270M, 1.3K, etc.)
+    // Scoreboard & /bal (no decimals for M 100M+, B, T)
     public static String formatScoreboard(double amount) {
         if (amount < 1_000.0) return String.valueOf((int) amount);
         if (amount < 1_000_000.0) return String.format(Locale.US, "%.1fK", amount / 1_000.0);
         if (amount < 100_000_000.0) return String.format(Locale.US, "%.1fM", amount / 1_000_000.0);
-        if (amount < 1_000_000_000.0) return String.format(Locale.US, "%dM", (int) (amount / 1_000_000.0));
-        if (amount < 1_000_000_000_000.0) return formatClean(amount / 1_000_000_000.0) + "B";
-        return formatClean(amount / 1_000_000_000_000.0) + "T";
+        if (amount < 1_000_000_000.0) return String.format(Locale.US, "%dM", (long) (amount / 1_000_000.0));
+        if (amount < 1_000_000_000_000.0) return String.format(Locale.US, "%dB", (long) (amount / 1_000_000_000.0));
+        return String.format(Locale.US, "%dT", (long) (amount / 1_000_000_000_000.0));
     }
 
-    // Shards display (67k -> 67K, 1.3k -> 1.3K)
-    public static String formatShards(double amount) {
-        if (amount < 1_000.0) return String.valueOf((int) amount);
-        if (amount < 1_000_000.0) return formatClean(amount / 1_000.0) + "K";
-        if (amount < 1_000_000_000.0) return formatClean(amount / 1_000_000.0) + "M";
-        if (amount < 1_000_000_000_000.0) return formatClean(amount / 1_000_000_000.0) + "B";
-        return formatClean(amount / 1_000_000_000_000.0) + "T";
-    }
-
-    // Full balance with commas for /money (270,657,530)
+    // /money full number with commas
     public static String formatFull(double amount) {
         return String.format(Locale.US, "%,.0f", amount);
     }
 
-    // Lowercase suffix for /pay chat
+    // /pay and /bal chat (lowercase, no decimals for b/t)
     public static String formatChatAmount(double amount) {
         if (amount < 1_000.0) return String.valueOf((int) amount);
         if (amount < 1_000_000.0) return formatClean(amount / 1_000.0) + "k";
         if (amount < 1_000_000_000.0) return formatClean(amount / 1_000_000.0) + "m";
-        if (amount < 1_000_000_000_000.0) return formatClean(amount / 1_000_000_000.0) + "b";
-        return formatClean(amount / 1_000_000_000_000.0) + "t";
+        if (amount < 1_000_000_000_000.0) return String.format(Locale.US, "%db", (long) (amount / 1_000_000_000.0));
+        return String.format(Locale.US, "%dt", (long) (amount / 1_000_000_000_000.0));
     }
 
     private static String formatClean(double value) {
