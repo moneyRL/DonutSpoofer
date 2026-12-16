@@ -26,7 +26,7 @@ public class MoneyFormatter {
         }
     }
 
-    // For Scoreboard and /bal (abbreviated: 270M, 1.3K, etc.)
+    // Scoreboard & /bal abbreviated display (270M, 1.3K, etc.)
     public static String formatScoreboard(double amount) {
         if (amount < 1_000.0) return String.valueOf((int) amount);
         if (amount < 1_000_000.0) return String.format(Locale.US, "%.1fK", amount / 1_000.0);
@@ -36,12 +36,12 @@ public class MoneyFormatter {
         return formatClean(amount / 1_000_000_000_000.0) + "T";
     }
 
-    // For /money (full number with commas: 270,657,530)
+    // Full balance with commas for /money (270,657,530)
     public static String formatFull(double amount) {
         return String.format(Locale.US, "%,.0f", amount);
     }
 
-    // For /pay chat messages (lowercase: 1b, 20m, 2)
+    // Lowercase suffix for /pay chat
     public static String formatChatAmount(double amount) {
         if (amount < 1_000.0) return String.valueOf((int) amount);
         if (amount < 1_000_000.0) return formatClean(amount / 1_000.0) + "k";
