@@ -5,7 +5,6 @@ import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.entity.PlayerLikeEntity;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
@@ -13,18 +12,22 @@ import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(PlayerEntityRenderer.class)
 public class PlayerEntityRendererMixin {
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
 
-    @Inject(method = "updateRenderState", at = @At("TAIL"))
-    private void spoofNametagBalance(PlayerLikeEntity entity, PlayerEntityRenderState state, float tickDelta, CallbackInfo ci) {
-        if (!SpooferConfig.enabled) return;
+    @ModifyVariable(
+        method = "renderLabelIfPresent",
+        at = @At("HEAD"),
+        argsOnly = true,
+        ordinal = 1
+    )
+    private Text spoofNametagText(Text originalText, PlayerEntityRenderState state) {
+        if (!SpooferConfig.enabled) return originalText;
 
-        String playerName = entity.getName().getString();
+        String playerName = state.playerName != null ? state.playerName.getString() : originalText.getString();
         if (PlayerBalanceTracker.hasBalance(playerName)) {
             double bal = PlayerBalanceTracker.getBalance(playerName);
             String formatted = MoneyFormatter.formatScoreboard(bal);
@@ -34,7 +37,8 @@ public class PlayerEntityRendererMixin {
             result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
             result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
 
-            state.displayName = result;
+            return result;
         }
+        return originalText;
     }
 }
