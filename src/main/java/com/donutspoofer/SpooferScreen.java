@@ -61,11 +61,14 @@ public class SpooferScreen extends Screen {
         this.addDrawableChild(hoursInput);
 
         setButton = ButtonWidget.builder(Text.literal("Set"), b -> {
-            double parsed = MoneyFormatter.parseInput(moneyInput.getText());
-            if (parsed >= 0) {
-                SpooferConfig.spoofedBalance = parsed;
+            double parsedMoney = MoneyFormatter.parseInput(moneyInput.getText());
+            if (parsedMoney >= 0) {
+                SpooferConfig.spoofedBalance = parsedMoney;
                 SpooferConfig.spoofName = nameInput.getText().trim();
-                SpooferConfig.spoofShards = shardsInput.getText().trim();
+                double parsedShards = MoneyFormatter.parseInput(shardsInput.getText());
+                SpooferConfig.spoofShards = parsedShards >= 0
+                    ? MoneyFormatter.formatShards(parsedShards)
+                    : shardsInput.getText().trim();
                 SpooferConfig.spoofPlaytimeDays = daysInput.getText().trim();
                 SpooferConfig.spoofPlaytimeHours = hoursInput.getText().trim();
                 feedbackText = Text.literal("Updated!").formatted(Formatting.GREEN);
