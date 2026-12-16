@@ -11,7 +11,6 @@ import net.minecraft.util.Formatting;
 public class SpooferScreen extends Screen {
     private TextFieldWidget nameInput;
     private TextFieldWidget moneyInput;
-    private TextFieldWidget shardsInput;
     private TextFieldWidget daysInput;
     private TextFieldWidget hoursInput;
     private ButtonWidget setButton;
@@ -19,7 +18,7 @@ public class SpooferScreen extends Screen {
     private int feedbackTimer = 0;
 
     private static final int CARD_W = 260;
-    private static final int CARD_H_ON = 195;
+    private static final int CARD_H_ON = 170;
     private static final int CARD_H_OFF = 68;
 
     public SpooferScreen() {
@@ -45,17 +44,12 @@ public class SpooferScreen extends Screen {
         moneyInput.setText(MoneyFormatter.formatScoreboard(SpooferConfig.spoofedBalance));
         this.addDrawableChild(moneyInput);
 
-        shardsInput = new TextFieldWidget(this.textRenderer, inputX, startY + 92, inputW, 18, Text.literal("Shards"));
-        shardsInput.setMaxLength(16);
-        shardsInput.setText(SpooferConfig.spoofShards);
-        this.addDrawableChild(shardsInput);
-
-        daysInput = new TextFieldWidget(this.textRenderer, inputX, startY + 116, 64, 18, Text.literal("Days"));
+        daysInput = new TextFieldWidget(this.textRenderer, inputX, startY + 92, 64, 18, Text.literal("Days"));
         daysInput.setMaxLength(8);
         daysInput.setText(SpooferConfig.spoofPlaytimeDays);
         this.addDrawableChild(daysInput);
 
-        hoursInput = new TextFieldWidget(this.textRenderer, inputX + 70, startY + 116, inputW - 70, 18, Text.literal("Hours"));
+        hoursInput = new TextFieldWidget(this.textRenderer, inputX + 70, startY + 92, inputW - 70, 18, Text.literal("Hours"));
         hoursInput.setMaxLength(8);
         hoursInput.setText(SpooferConfig.spoofPlaytimeHours);
         this.addDrawableChild(hoursInput);
@@ -65,10 +59,6 @@ public class SpooferScreen extends Screen {
             if (parsedMoney >= 0) {
                 SpooferConfig.spoofedBalance = parsedMoney;
                 SpooferConfig.spoofName = nameInput.getText().trim();
-                double parsedShards = MoneyFormatter.parseInput(shardsInput.getText());
-                SpooferConfig.spoofShards = parsedShards >= 0
-                    ? MoneyFormatter.formatShards(parsedShards)
-                    : shardsInput.getText().trim();
                 SpooferConfig.spoofPlaytimeDays = daysInput.getText().trim();
                 SpooferConfig.spoofPlaytimeHours = hoursInput.getText().trim();
                 feedbackText = Text.literal("Updated!").formatted(Formatting.GREEN);
@@ -76,7 +66,7 @@ public class SpooferScreen extends Screen {
                 feedbackText = Text.literal("Invalid money amount").formatted(Formatting.RED);
             }
             feedbackTimer = 40;
-        }).dimensions(centerX + 12, startY + 140, CARD_W - 24, 20).build();
+        }).dimensions(centerX + 12, startY + 116, CARD_W - 24, 20).build();
         this.addDrawableChild(setButton);
 
         refreshWidgets();
@@ -86,7 +76,6 @@ public class SpooferScreen extends Screen {
         boolean on = SpooferConfig.enabled;
         if (nameInput != null) { nameInput.visible = on; nameInput.setEditable(on); }
         if (moneyInput != null) { moneyInput.visible = on; moneyInput.setEditable(on); }
-        if (shardsInput != null) { shardsInput.visible = on; shardsInput.setEditable(on); }
         if (daysInput != null) { daysInput.visible = on; daysInput.setEditable(on); }
         if (hoursInput != null) { hoursInput.visible = on; hoursInput.setEditable(on); }
         if (setButton != null) { setButton.visible = on; setButton.active = on; }
@@ -139,11 +128,10 @@ public class SpooferScreen extends Screen {
         if (SpooferConfig.enabled) {
             context.drawTextWithShadow(this.textRenderer, Text.literal("Name"), cx + 12, cy + 49, 0xFF9CA3AF);
             context.drawTextWithShadow(this.textRenderer, Text.literal("Money"), cx + 12, cy + 73, 0xFF9CA3AF);
-            context.drawTextWithShadow(this.textRenderer, Text.literal("Shards"), cx + 12, cy + 97, 0xFF9CA3AF);
-            context.drawTextWithShadow(this.textRenderer, Text.literal("Playtime D/H"), cx + 12, cy + 121, 0xFF9CA3AF);
+            context.drawTextWithShadow(this.textRenderer, Text.literal("Playtime D/H"), cx + 12, cy + 97, 0xFF9CA3AF);
 
             if (feedbackTimer > 0) {
-                context.drawCenteredTextWithShadow(this.textRenderer, feedbackText, cx + CARD_W / 2, cy + 168, 0xFFFFFF);
+                context.drawCenteredTextWithShadow(this.textRenderer, feedbackText, cx + CARD_W / 2, cy + 144, 0xFFFFFF);
             }
         }
 
