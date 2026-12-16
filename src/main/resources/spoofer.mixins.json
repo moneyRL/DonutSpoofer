@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "InGameHudMixin",
-    "ClientPlayNetworkHandlerMixin"
+    "ClientPlayNetworkHandlerMixin",
+    "ChatHudMixin",
+    "EntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
