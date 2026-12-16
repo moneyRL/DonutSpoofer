@@ -37,7 +37,7 @@ public class ClientPlayNetworkHandlerMixin {
                 return;
             }
             String target = parts[1];
-            String displayTarget = PlayerBalanceTracker.getDisplayName(target);
+            String displayTarget = PlayerBalanceTracker.getExactName(target);
             double payAmount = MoneyFormatter.parseInput(parts[2]);
             if (payAmount <= 0) {
                 sendClientMessage(Text.literal("Invalid amount!").formatted(Formatting.RED));
@@ -53,14 +53,13 @@ public class ClientPlayNetworkHandlerMixin {
             }
 
             SpooferConfig.spoofedBalance -= totalCost;
-            PlayerBalanceTracker.addPayment(target, payAmount);
+            PlayerBalanceTracker.addPayment(displayTarget, payAmount);
 
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player != null) {
                 player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.0f);
             }
 
-            // Paid amount uses UPPERCASE suffix (1M, 1B); tax keeps lowercase (20k)
             MutableText msg = Text.empty()
                 .append(Text.literal("You paid " + displayTarget + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(false)))
@@ -83,22 +82,25 @@ public class ClientPlayNetworkHandlerMixin {
             if (player == null) return;
 
             String selfName = player.getName().getString();
+            String displaySelf = (SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty())
+                ? SpooferConfig.spoofName
+                : selfName;
 
             if (parts.length == 1) {
                 ci.cancel();
                 if (base.equals("money")) {
                     sendMoneyFullMessage();
                 } else {
-                    sendBalanceMessage(selfName, SpooferConfig.spoofedBalance);
+                    sendBalanceMessage(displaySelf, SpooferConfig.spoofedBalance);
                 }
             } else if (parts.length == 2) {
                 String target = parts[1];
-                if (target.equalsIgnoreCase(selfName)) {
+                if (target.equalsIgnoreCase(selfName) || target.equalsIgnoreCase(displaySelf)) {
                     ci.cancel();
                     if (base.equals("money")) {
                         sendMoneyFullMessage();
                     } else {
-                        sendBalanceMessage(selfName, SpooferConfig.spoofedBalance);
+                        sendBalanceMessage(displaySelf, SpooferConfig.spoofedBalance);
                     }
                 } else if (PlayerBalanceTracker.hasBalance(target)) {
                     ci.cancel();
