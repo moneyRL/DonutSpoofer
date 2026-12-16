@@ -14,40 +14,35 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Mixin(EntityRenderer.class)
 public class EntityRendererMixin {
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
-    private static final Pattern MONEY_PATTERN = Pattern.compile("\\$\\s*([0-9]+(?:\\.[0-9]+)?[kKmMbBtT]?)");
 
-    @ModifyVariable(method = "renderLabelIfPresent", at = @At("HEAD"), argsOnly = true, ordinal = 1, require = 0)
+    @ModifyVariable(method = "renderLabelIfPresent", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
     private Text spoofNametagBalance(Text text) {
         if (!SpooferConfig.enabled || text == null) return text;
 
-        String raw = Formatting.strip(text.getString());
-        String lower = raw.toLowerCase();
+        String raw = text.getString();
+        int cut = raw.indexOf('\n');
+        if (cut == -1) {
+            int dollar = raw.indexOf('$');
+            if (dollar != -1) cut = dollar;
+        }
+        String namePart = (cut != -1) ? raw.substring(0, cut).trim() : raw.trim();
+        String lowerName = namePart.toLowerCase();
 
         for (Map.Entry<String, Double> entry : PlayerBalanceTracker.getAllBalances().entrySet()) {
             String ign = entry.getKey();
-            double bal = entry.getValue();
-
-            if (lower.contains(ign)) {
+            if (lowerName.contains(ign)) {
+                double bal = entry.getValue();
                 String formatted = MoneyFormatter.formatScoreboard(bal);
 
-                // If nametag already has a $ amount line, replace it
-                if (MONEY_PATTERN.matcher(raw).find()) {
-                    String firstLine = raw.split("\n")[0];
-                    return Text.literal(firstLine + "\n")
-                        .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
-                        .append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
-                } else {
-                    // Otherwise append $ balance under their name
-                    return Text.literal(raw + "\n")
-                        .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
-                        .append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
-                }
+                MutableText result = Text.literal(namePart + "\n")
+                    .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
+                result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
+                result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
+                return result;
             }
         }
         return text;
