@@ -36,6 +36,15 @@ public class MoneyFormatter {
         return formatClean(amount / 1_000_000_000_000.0) + "T";
     }
 
+    // Shards display (67k -> 67K, 1.3k -> 1.3K)
+    public static String formatShards(double amount) {
+        if (amount < 1_000.0) return String.valueOf((int) amount);
+        if (amount < 1_000_000.0) return formatClean(amount / 1_000.0) + "K";
+        if (amount < 1_000_000_000.0) return formatClean(amount / 1_000_000.0) + "M";
+        if (amount < 1_000_000_000_000.0) return formatClean(amount / 1_000_000_000.0) + "B";
+        return formatClean(amount / 1_000_000_000_000.0) + "T";
+    }
+
     // Full balance with commas for /money (270,657,530)
     public static String formatFull(double amount) {
         return String.format(Locale.US, "%,.0f", amount);
