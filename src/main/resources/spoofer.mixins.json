@@ -5,11 +5,7 @@
   "client": [
     "InGameHudMixin",
     "ClientPlayNetworkHandlerMixin",
-    "ChatHudMixin",
-    "PlayerEntityRendererMixin",
-    "TextDisplayMixin",
-    "ArmorStandEntityRendererMixin",
-    "ScoreboardTeamUpdateMixin"
+    "ChatHudMixin"
   ],
   "injectors": {
     "defaultRequire": 1
