@@ -34,6 +34,7 @@ public class PlayerEntityRendererMixin {
             result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
             result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
 
+            state.playerName = result;
             state.displayName = result;
         }
     }
