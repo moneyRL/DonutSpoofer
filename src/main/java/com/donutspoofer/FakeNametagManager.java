@@ -1,3 +1,4 @@
+
 package com.donutspoofer;
 
 import net.minecraft.client.MinecraftClient;
@@ -49,47 +50,70 @@ public class FakeNametagManager {
             cleanupAll(client);
             return;
         }
+
         if (!SpooferConfig.enabled) {
             cleanupAll(client);
             return;
         }
 
         List<Integer> toRemove = new ArrayList<>();
+
         for (Entity e : client.world.getEntities()) {
             if (e instanceof ArmorStandEntity as) {
                 if (isOurEntity(as)) continue;
+
                 Text custom = as.getCustomName();
-                if (custom != null && Formatting.strip(custom.getString()).contains("$") && isNearTrackedPlayer(client, as)) {
+
+                if (custom != null &&
+                    Formatting.strip(custom.getString()).contains("$") &&
+                    isNearTrackedPlayer(client, as)) {
                     toRemove.add(as.getId());
                 }
+
             } else if (e instanceof TextDisplayEntity td) {
                 if (isOurEntity(td)) continue;
+
                 Text t = td.getText();
-                if (t != null && Formatting.strip(t.getString()).contains("$") && isNearTrackedPlayer(client, td)) {
+
+                if (t != null &&
+                    Formatting.strip(t.getString()).contains("$") &&
+                    isNearTrackedPlayer(client, td)) {
                     toRemove.add(td.getId());
                 }
             }
         }
+
         for (int id : toRemove) {
             client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
         }
 
         List<UUID> active = new ArrayList<>();
+
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             String name = player.getName().getString();
+
             if (!PlayerBalanceTracker.hasBalance(name)) continue;
             if (player.squaredDistanceTo(client.player) > 128.0 * 128.0) continue;
 
             active.add(player.getUuid());
+
             double bal = PlayerBalanceTracker.getBalance(name);
+
             TextDisplayEntity display = FAKE_DISPLAYS.get(player.getUuid());
             Double lastBal = LAST_BALANCE.get(player.getUuid());
 
-            if (display == null || display.isRemoved() || lastBal == null || Math.abs(lastBal - bal) > 0.5) {
+            if (display == null || display.isRemoved() ||
+                lastBal == null || Math.abs(lastBal - bal) > 0.5) {
+
                 removeDisplay(client, player.getUuid());
                 spawnDisplay(client, player);
+
             } else {
-                display.setPosition(player.getX(), player.getY() + player.getHeight() + 0.3, player.getZ());
+                display.setPosition(
+                    player.getX(),
+                    player.getY() + player.getHeight() + 0.3,
+                    player.getZ()
+                );
             }
         }
 
@@ -104,33 +128,52 @@ public class FakeNametagManager {
         for (TextDisplayEntity display : FAKE_DISPLAYS.values()) {
             if (display == e) return true;
         }
+
         return false;
     }
 
-    private static void removeServerHologramsNear(MinecraftClient client, AbstractClientPlayerEntity player) {
+    private static void removeServerHologramsNear(
+        MinecraftClient client,
+        AbstractClientPlayerEntity player
+    ) {
         if (client.world == null) return;
+
         List<Integer> toRemove = new ArrayList<>();
+
         for (Entity e : client.world.getEntities()) {
             if (e instanceof ArmorStandEntity as) {
                 if (isOurEntity(as)) continue;
+
                 Text custom = as.getCustomName();
-                if (custom != null && Formatting.strip(custom.getString()).contains("$") && as.squaredDistanceTo(player) <= 16.0) {
+
+                if (custom != null &&
+                    Formatting.strip(custom.getString()).contains("$") &&
+                    as.squaredDistanceTo(player) <= 16.0) {
                     toRemove.add(as.getId());
                 }
+
             } else if (e instanceof TextDisplayEntity td) {
                 if (isOurEntity(td)) continue;
+
                 Text t = td.getText();
-                if (t != null && Formatting.strip(t.getString()).contains("$") && td.squaredDistanceTo(player) <= 16.0) {
+
+                if (t != null &&
+                    Formatting.strip(t.getString()).contains("$") &&
+                    td.squaredDistanceTo(player) <= 16.0) {
                     toRemove.add(td.getId());
                 }
             }
         }
+
         for (int id : toRemove) {
             client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
         }
     }
 
-    private static boolean isNearTrackedPlayer(MinecraftClient client, Entity hologram) {
+    private static boolean isNearTrackedPlayer(
+        MinecraftClient client,
+        Entity hologram
+    ) {
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             if (PlayerBalanceTracker.hasBalance(player.getName().getString())) {
                 if (hologram.squaredDistanceTo(player) <= 16.0) {
@@ -138,50 +181,84 @@ public class FakeNametagManager {
                 }
             }
         }
+
         return false;
     }
 
-    private static void spawnDisplay(MinecraftClient client, AbstractClientPlayerEntity player) {
+    private static void spawnDisplay(
+        MinecraftClient client,
+        AbstractClientPlayerEntity player
+    ) {
         if (client.world == null) return;
+
         String rawName = player.getName().getString();
+
         double bal = PlayerBalanceTracker.getBalance(rawName);
+
         String displayName = PlayerBalanceTracker.getDisplayName(rawName);
-        if (displayName == null || displayName.isEmpty()) displayName = rawName;
+
+        if (displayName == null || displayName.isEmpty()) {
+            displayName = rawName;
+        }
 
         MutableText text = Text.literal(displayName + "\n")
-                .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
-        text.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
-        text.append(Text.literal(MoneyFormatter.formatScoreboard(bal))
-                .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
+            .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
 
-        TextDisplayEntity display = new TextDisplayEntity(EntityType.TEXT_DISPLAY, client.world);
+        text.append(
+            Text.literal("$ ")
+                .setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false))
+        );
+
+        text.append(
+            Text.literal(MoneyFormatter.formatScoreboard(bal))
+                .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false))
+        );
+
+        TextDisplayEntity display = new TextDisplayEntity(
+            EntityType.TEXT_DISPLAY,
+            client.world
+        );
+
         int id = 1_000_000 + Math.abs(player.getUuid().hashCode() % 500_000);
-        if (client.world.getEntityById(id) != null) id += 1;
+
+        if (client.world.getEntityById(id) != null) {
+            id += 1;
+        }
+
         display.setId(id);
 
         display.setText(text);
-        display.setShadow(true);
         display.setLineWidth(200);
         display.setBillboardMode(BillboardMode.CENTER);
         display.setNoGravity(true);
         display.setSilent(true);
         display.noClip = true;
 
-        // Fullbright so #00FF00 and its #003F00 shadow render identically in all lighting
+        // Fullbright so #00FF00 renders consistently in all lighting.
         display.setBrightness(new Brightness(15, 15));
 
-        display.setPosition(player.getX(), player.getY() + player.getHeight() + 0.3, player.getZ());
+        display.setPosition(
+            player.getX(),
+            player.getY() + player.getHeight() + 0.3,
+            player.getZ()
+        );
 
         client.world.addEntity(display);
+
         FAKE_DISPLAYS.put(player.getUuid(), display);
         LAST_BALANCE.put(player.getUuid(), bal);
     }
 
     private static void removeDisplay(MinecraftClient client, UUID uuid) {
         TextDisplayEntity display = FAKE_DISPLAYS.remove(uuid);
+
         LAST_BALANCE.remove(uuid);
+
         if (display != null && client != null && client.world != null) {
-            client.world.removeEntity(display.getId(), Entity.RemovalReason.DISCARDED);
+            client.world.removeEntity(
+                display.getId(),
+                Entity.RemovalReason.DISCARDED
+            );
         }
     }
 
@@ -191,6 +268,7 @@ public class FakeNametagManager {
             LAST_BALANCE.clear();
             return;
         }
+
         for (UUID uuid : new ArrayList<>(FAKE_DISPLAYS.keySet())) {
             removeDisplay(client, uuid);
         }
