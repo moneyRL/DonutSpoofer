@@ -26,20 +26,25 @@ public class EntityRendererMixin {
     @Inject(method = "renderLabelIfPresent", at = @At("HEAD"))
     private void spoofNametagText(EntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState, CallbackInfo ci) {
         if (!SpooferConfig.enabled) return;
+        if (!(state instanceof PlayerEntityRenderState)) return;
+        if (state.displayName == null) return;
 
-        if (state instanceof PlayerEntityRenderState playerState) {
-            String playerName = playerState.playerName.getString();
-            if (PlayerBalanceTracker.hasBalance(playerName)) {
-                double bal = PlayerBalanceTracker.getBalance(playerName);
-                String formatted = MoneyFormatter.formatScoreboard(bal);
+        String raw = state.displayName.getString();
+        String firstLine = raw.split("\n")[0];
+        String cleanName = Formatting.strip(firstLine).trim();
 
-                MutableText result = Text.literal(playerName + "\n")
+        if (cleanName.isEmpty()) return;
+
+        if (PlayerBalanceTracker.hasBalance(cleanName)) {
+            double bal = PlayerBalanceTracker.getBalance(cleanName);
+            String formatted = MoneyFormatter.formatScoreboard(bal);
+
+            MutableText result = Text.literal(cleanName + "\n")
                     .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
-                result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
-                result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
+            result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
+            result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
 
-                playerState.displayName = result;
-            }
+            state.displayName = result;
         }
     }
 }
