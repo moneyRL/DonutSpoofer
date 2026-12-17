@@ -5,8 +5,7 @@
   "client": [
     "InGameHudMixin",
     "ClientPlayNetworkHandlerMixin",
-    "ChatHudMixin",
-    "ArmorStandEntityAccessor"
+    "ChatHudMixin"
   ],
   "injectors": {
     "defaultRequire": 1
