@@ -24,7 +24,6 @@ public class FakeNametagManager {
     private static final Map<UUID, Double> LAST_BALANCE = new HashMap<>();
 
     public static void rememberFirstLine(String playerName, String cleanFirstLine) {
-        // Reserved for future prefix/color preservation if needed
     }
 
     public static void refresh(String targetName) {
@@ -34,6 +33,7 @@ public class FakeNametagManager {
         String normTarget = PlayerBalanceTracker.normalize(targetName);
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             if (PlayerBalanceTracker.normalize(player.getName().getString()).equals(normTarget)) {
+                removeServerHologramsNear(client, player);
                 removeStand(client, player.getUuid());
                 spawnStand(client, player);
                 return;
@@ -51,7 +51,7 @@ public class FakeNametagManager {
             return;
         }
 
-        // 1. Remove any server-spawned $ 0 hologram (ArmorStand or TextDisplay) near tracked players
+        // Remove server-side $ 0 holograms near tracked players
         List<Integer> toRemove = new ArrayList<>();
         for (Entity e : client.world.getEntities()) {
             if (e instanceof ArmorStandEntity as) {
@@ -71,7 +71,7 @@ public class FakeNametagManager {
             client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
         }
 
-        // 2. Maintain our own client-side ArmorStand above each tracked player
+        // Maintain our ArmorStand under each tracked player
         List<UUID> active = new ArrayList<>();
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             String name = player.getName().getString();
@@ -87,19 +87,37 @@ public class FakeNametagManager {
                 removeStand(client, player.getUuid());
                 spawnStand(client, player);
             } else {
-                stand.setPosition(player.getX(), player.getY() + player.getHeight(), player.getZ());
+                // keep the stand at the right spot under the player
+                stand.setPosition(player.getX(), player.getY() - 0.475, player.getZ());
             }
         }
 
-        // Cleanup stands for players no longer tracked/close
         for (UUID uuid : new ArrayList<>(FAKE_STANDS.keySet())) {
             if (!active.contains(uuid)) {
-                ArmorStandEntity stand = FAKE_STANDS.remove(uuid);
-                LAST_BALANCE.remove(uuid);
-                if (stand != null && client.world != null) {
-                    client.world.removeEntity(stand.getId(), Entity.RemovalReason.DISCARDED);
+                removeStand(client, uuid);
+            }
+        }
+    }
+
+    private static void removeServerHologramsNear(MinecraftClient client, AbstractClientPlayerEntity player) {
+        if (client.world == null) return;
+        List<Integer> toRemove = new ArrayList<>();
+        for (Entity e : client.world.getEntities()) {
+            if (e instanceof ArmorStandEntity as) {
+                if (FAKE_STANDS.containsValue(as)) continue;
+                Text custom = as.getCustomName();
+                if (custom != null && Formatting.strip(custom.getString()).contains("$") && as.squaredDistanceTo(player) <= 16.0) {
+                    toRemove.add(as.getId());
+                }
+            } else if (e instanceof DisplayEntity.TextDisplayEntity td) {
+                Text t = td.getText();
+                if (t != null && Formatting.strip(t.getString()).contains("$") && td.squaredDistanceTo(player) <= 16.0) {
+                    toRemove.add(td.getId());
                 }
             }
+        }
+        for (int id : toRemove) {
+            client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
         }
     }
 
@@ -118,24 +136,28 @@ public class FakeNametagManager {
         if (client.world == null) return;
         String rawName = player.getName().getString();
         double bal = PlayerBalanceTracker.getBalance(rawName);
-        String displayName = PlayerBalanceTracker.getDisplayName(rawName);
-        if (displayName == null || displayName.isEmpty()) displayName = rawName;
 
-        MutableText text = Text.literal(displayName + "\n")
-                .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
+        // Only "$ 1B" — the vanilla player nametag ("NinjaRJ2014") stays visible above it.
+        MutableText text = Text.empty();
         text.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
         text.append(Text.literal(MoneyFormatter.formatScoreboard(bal))
                 .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
 
         ArmorStandEntity stand = new ArmorStandEntity(EntityType.ARMOR_STAND, client.world);
-        stand.setId(-100000 - Math.abs(player.getUuid().hashCode() % 90000));
+        int id = 1_000_000 + Math.abs(player.getUuid().hashCode() % 500_000);
+        if (client.world.getEntityById(id) != null) id += 1;
+        stand.setId(id);
         stand.setInvisible(true);
         stand.setNoGravity(true);
         stand.setSilent(true);
         stand.setCustomNameVisible(true);
         stand.setCustomName(text);
         stand.noClip = true;
-        stand.setPosition(player.getX(), player.getY() + player.getHeight(), player.getZ());
+
+        // Player nametag is at player.getY() + 1.8 + 0.5.
+        // ArmorStand nametag is at standY + 1.975 + 0.5.
+        // Placing standY = player.getY() - 0.475 puts its nametag right below the player's name.
+        stand.setPosition(player.getX(), player.getY() - 0.475, player.getZ());
 
         client.world.addEntity(stand);
         FAKE_STANDS.put(player.getUuid(), stand);
