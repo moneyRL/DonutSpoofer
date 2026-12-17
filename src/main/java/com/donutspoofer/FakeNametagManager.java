@@ -23,7 +23,10 @@ import java.util.Map;
 import java.util.UUID;
 
 public class FakeNametagManager {
+
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
+    private static final int SHADOW_GREEN = 0x003F00;
+
     private static final Map<UUID, TextDisplayEntity> FAKE_DISPLAYS = new HashMap<>();
     private static final Map<UUID, Double> LAST_BALANCE = new HashMap<>();
 
@@ -35,6 +38,7 @@ public class FakeNametagManager {
         if (client == null || client.world == null) return;
 
         String normTarget = PlayerBalanceTracker.normalize(targetName);
+
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             if (PlayerBalanceTracker.normalize(player.getName().getString()).equals(normTarget)) {
                 removeServerHologramsNear(client, player);
@@ -202,16 +206,31 @@ public class FakeNametagManager {
         }
 
         MutableText text = Text.literal(displayName + "\n")
-            .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
+            .setStyle(
+                Style.EMPTY
+                    .withColor(Formatting.WHITE)
+                    .withBold(false)
+            );
 
+        // Neon green dollar sign with custom #003F00 shadow.
         text.append(
             Text.literal("$ ")
-                .setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false))
+                .setStyle(
+                    Style.EMPTY
+                        .withColor(NEON_GREEN)
+                        .withShadowColor(SHADOW_GREEN)
+                        .withBold(false)
+                )
         );
 
+        // White balance text.
         text.append(
             Text.literal(MoneyFormatter.formatScoreboard(bal))
-                .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false))
+                .setStyle(
+                    Style.EMPTY
+                        .withColor(Formatting.WHITE)
+                        .withBold(false)
+                )
         );
 
         TextDisplayEntity display = new TextDisplayEntity(
@@ -234,7 +253,7 @@ public class FakeNametagManager {
         display.setSilent(true);
         display.noClip = true;
 
-        // Fullbright so #00FF00 renders consistently in all lighting.
+        // Fullbright.
         display.setBrightness(new Brightness(15, 15));
 
         display.setPosition(
