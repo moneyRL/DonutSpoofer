@@ -1,14 +1,11 @@
 package com.donutspoofer.mixin;
 
-import com.donutspoofer.BelowNameScoreboardHelper;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.s2c.play.ScoreboardScoreResetS2CPacket;
-import net.minecraft.network.packet.s2c.play.ScoreboardScoreUpdateS2CPacket;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
@@ -58,7 +55,6 @@ public class ClientPlayNetworkHandlerMixin {
 
             SpooferConfig.spoofedBalance -= totalCost;
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
-            BelowNameScoreboardHelper.addFakePayment(displayTarget, payAmount);
 
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player != null) {
@@ -113,30 +109,6 @@ public class ClientPlayNetworkHandlerMixin {
                 }
             }
         }
-    }
-
-    // Re-apply spoofed BELOW_NAME balance after server score updates
-    @Inject(method = "onScoreboardScoreUpdate", at = @At("TAIL"))
-    private void onScoreboardScoreUpdateTail(ScoreboardScoreUpdateS2CPacket packet, CallbackInfo ci) {
-        System.out.println("[Spoofer] Score update: holder=" + packet.scoreHolderName()
-                + " obj=" + packet.objectiveName()
-                + " score=" + packet.score()
-                + " format=" + packet.numberFormat());
-        if (!SpooferConfig.enabled) return;
-        BelowNameScoreboardHelper.onServerScoreUpdate(
-                packet.scoreHolderName(),
-                packet.objectiveName(),
-                packet.score(),
-                packet.numberFormat()
-        );
-    }
-
-    // Re-apply spoofed BELOW_NAME balance after server score reset
-    @Inject(method = "onScoreboardScoreReset", at = @At("TAIL"))
-    private void onScoreboardScoreResetTail(ScoreboardScoreResetS2CPacket packet, CallbackInfo ci) {
-        if (!SpooferConfig.enabled) return;
-        if (packet.objectiveName() == null) return;
-        BelowNameScoreboardHelper.applySpoofedBalance(packet.scoreHolderName());
     }
 
     private void sendMoneyFullMessage() {
