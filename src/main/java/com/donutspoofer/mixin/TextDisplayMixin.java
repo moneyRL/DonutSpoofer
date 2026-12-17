@@ -3,8 +3,9 @@ package com.donutspoofer.mixin;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
@@ -12,46 +13,35 @@ import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(DisplayEntity.TextDisplayEntity.class)
 public class TextDisplayMixin {
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
 
-    @ModifyVariable(method = "getText", at = @At("HEAD"), ordinal = 0)
-    private Text spoofTextDisplay(Text original) {
-        if (!SpooferConfig.enabled || original == null) return original;
+    @Inject(method = "getText", at = @At("RETURN"), cancellable = true, require = 0)
+    private void spoofTextDisplay(CallbackInfoReturnable<Text> cir) {
+        if (!SpooferConfig.enabled) return;
+        Text original = cir.getReturnValue();
+        if (original == null) return;
 
-        String raw = original.getString();
-        String clean = Formatting.strip(raw).trim();
+        String raw = Formatting.strip(original.getString()).trim();
+        if (!raw.startsWith("$")) return;
 
-        // Only replace text that looks like a money balance
-        if (clean.startsWith("$") || clean.contains("$")) {
-            // Extract the player name from the entity above the hologram
-            String playerName = null;
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client.world != null) {
-                for (var entity : client.world.getEntities()) {
-                    if (entity instanceof net.minecraft.entity.player.PlayerEntity player) {
-                        if (player.getY() + 1.5 > ((net.minecraft.entity.Entity)this).getY() &&
-                            player.getY() - 0.5 < ((net.minecraft.entity.Entity)this).getY()) {
-                            playerName = player.getName().getString();
-                            break;
-                        }
-                    }
-                }
-            }
+        Entity self = (Entity) (Object) this;
+        Entity vehicle = self.getVehicle();
+        if (!(vehicle instanceof PlayerEntity player)) return;
 
-            if (playerName != null && PlayerBalanceTracker.hasBalance(playerName)) {
-                double bal = PlayerBalanceTracker.getBalance(playerName);
-                String formatted = MoneyFormatter.formatScoreboard(bal);
+        String playerName = player.getName().getString();
+        if (!PlayerBalanceTracker.hasBalance(playerName)) return;
 
-                MutableText result = Text.empty();
-                result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
-                result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
-                return result;
-            }
-        }
-        return original;
+        double bal = PlayerBalanceTracker.getBalance(playerName);
+        String formatted = MoneyFormatter.formatScoreboard(bal);
+
+        MutableText result = Text.empty();
+        result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
+        result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
+        cir.setReturnValue(result);
     }
 }
