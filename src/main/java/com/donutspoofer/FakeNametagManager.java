@@ -53,7 +53,6 @@ public class FakeNametagManager {
             return;
         }
 
-        // 1. Remove server-spawned $ 0 holograms near tracked players
         List<Integer> toRemove = new ArrayList<>();
         for (Entity e : client.world.getEntities()) {
             if (e instanceof ArmorStandEntity as) {
@@ -74,7 +73,6 @@ public class FakeNametagManager {
             client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
         }
 
-        // 2. Maintain our client-side TextDisplay above each tracked player
         List<UUID> active = new ArrayList<>();
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             String name = player.getName().getString();
@@ -166,6 +164,9 @@ public class FakeNametagManager {
         display.setNoGravity(true);
         display.setSilent(true);
         display.noClip = true;
+
+        // Fullbright so #00FF00 and #003F00 render identically to real nametags in all lighting
+        display.setBrightness(new DisplayEntity.Brightness(15, 15));
 
         display.setPosition(player.getX(), player.getY() + player.getHeight() + 0.3, player.getZ());
 
