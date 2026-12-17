@@ -160,13 +160,14 @@ public class FakeNametagManager {
         display.setId(id);
 
         display.setText(text);
+        display.setShadow(true);
         display.setLineWidth(200);
         display.setBillboardMode(BillboardMode.CENTER);
         display.setNoGravity(true);
         display.setSilent(true);
         display.noClip = true;
 
-        // Fullbright so #00FF00 and #003F00 render identically to real nametags
+        // Fullbright so #00FF00 and its #003F00 shadow render identically in all lighting
         display.setBrightness(new Brightness(15, 15));
 
         display.setPosition(player.getX(), player.getY() + player.getHeight() + 0.3, player.getZ());
