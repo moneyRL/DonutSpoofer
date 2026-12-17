@@ -3,10 +3,10 @@ package com.donutspoofer.mixin;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
-import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
@@ -16,16 +16,16 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-@Mixin(PlayerEntityRenderer.class)
+@Mixin(EntityRenderer.class)
 public class EntityRendererMixin {
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
 
     @ModifyVariable(
-        method = "renderLabelIfPresent(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;Lnet/minecraft/text/Text;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
+        method = "renderLabelIfPresent(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/text/Text;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
         at = @At("HEAD"),
         argsOnly = true
     )
-    private Text spoofNametagText(Text originalText, PlayerEntityRenderState state, Text text, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    private Text spoofNametagText(Text originalText, EntityRenderState state, Text text, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
         if (!SpooferConfig.enabled || originalText == null) return originalText;
 
         String raw = originalText.getString();
