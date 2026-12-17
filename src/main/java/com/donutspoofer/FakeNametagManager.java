@@ -130,7 +130,6 @@ public class FakeNametagManager {
         ArmorStandEntity stand = new ArmorStandEntity(EntityType.ARMOR_STAND, client.world);
         stand.setId(-100000 - Math.abs(player.getUuid().hashCode() % 90000));
         stand.setInvisible(true);
-        stand.setMarker(true);
         stand.setNoGravity(true);
         stand.setSilent(true);
         stand.setCustomNameVisible(true);
