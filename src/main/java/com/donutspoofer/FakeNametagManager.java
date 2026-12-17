@@ -163,12 +163,10 @@ public class FakeNametagManager {
         display.setText(text);
         display.setLineWidth(200);
         display.setBillboardMode(BillboardMode.CENTER);
-        display.setAlignment(TextDisplayEntity.TextAlignment.CENTER);
         display.setNoGravity(true);
         display.setSilent(true);
         display.noClip = true;
 
-        // Two-line TextDisplay: center around head height
         display.setPosition(player.getX(), player.getY() + player.getHeight() + 0.3, player.getZ());
 
         client.world.addEntity(display);
