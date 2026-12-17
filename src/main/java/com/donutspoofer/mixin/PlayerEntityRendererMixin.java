@@ -29,11 +29,12 @@ public class PlayerEntityRendererMixin {
             double bal = PlayerBalanceTracker.getBalance(playerName);
             String formatted = MoneyFormatter.formatScoreboard(bal);
 
-            MutableText result = Text.empty();
+            MutableText result = Text.literal(playerName + "\n")
+                    .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
             result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
             result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
 
-            state.playerName = result;
+            state.displayName = result;
         }
     }
 }
