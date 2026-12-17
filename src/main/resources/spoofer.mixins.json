@@ -8,7 +8,8 @@
     "ChatHudMixin",
     "PlayerEntityRendererMixin",
     "TextDisplayMixin",
-    "ArmorStandEntityRendererMixin"
+    "ArmorStandEntityRendererMixin",
+    "ScoreboardTeamUpdateMixin"
   ],
   "injectors": {
     "defaultRequire": 1
