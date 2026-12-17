@@ -118,6 +118,10 @@ public class ClientPlayNetworkHandlerMixin {
     // Re-apply spoofed BELOW_NAME balance after server score updates
     @Inject(method = "onScoreboardScoreUpdate", at = @At("TAIL"))
     private void onScoreboardScoreUpdateTail(ScoreboardScoreUpdateS2CPacket packet, CallbackInfo ci) {
+        System.out.println("[Spoofer] Score update: holder=" + packet.scoreHolderName()
+                + " obj=" + packet.objectiveName()
+                + " score=" + packet.score()
+                + " format=" + packet.numberFormat());
         if (!SpooferConfig.enabled) return;
         BelowNameScoreboardHelper.onServerScoreUpdate(
                 packet.scoreHolderName(),
