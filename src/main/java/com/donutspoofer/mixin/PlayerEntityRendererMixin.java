@@ -29,8 +29,7 @@ public class PlayerEntityRendererMixin {
     private void spoofNametag(PlayerEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState, CallbackInfo ci) {
         if (!SpooferConfig.enabled) return;
 
-        Text source = state.name != null ? state.name
-                : (state.displayName != null ? state.displayName : state.playerName);
+        Text source = state.playerName != null ? state.playerName : state.displayName;
         if (source == null) return;
 
         String rawFull = source.getString();
@@ -47,7 +46,6 @@ public class PlayerEntityRendererMixin {
             result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
             result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
 
-            state.name = result;
             state.displayName = result;
             state.playerName = result;
         }
