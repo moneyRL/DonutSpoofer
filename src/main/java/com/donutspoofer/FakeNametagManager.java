@@ -1,6 +1,7 @@
 
 package com.donutspoofer;
 
+import com.donutspoofer.mixin.TextDisplayEntityShadowAccessor;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.Entity;
