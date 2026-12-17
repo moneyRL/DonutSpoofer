@@ -3,12 +3,10 @@ package com.donutspoofer.mixin;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
@@ -16,24 +14,25 @@ import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-@Mixin(EntityRenderer.class)
+@Mixin(PlayerEntityRenderer.class)
 public class EntityRendererMixin {
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
 
-    @Inject(method = "renderLabelIfPresent", at = @At("HEAD"))
-    private void spoofNametagText(EntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState, CallbackInfo ci) {
-        if (!SpooferConfig.enabled) return;
-        if (!(state instanceof PlayerEntityRenderState)) return;
-        if (state.displayName == null) return;
+    @ModifyVariable(
+        method = "renderLabelIfPresent(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;Lnet/minecraft/text/Text;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
+        at = @At("HEAD"),
+        argsOnly = true
+    )
+    private Text spoofNametagText(Text originalText, PlayerEntityRenderState state, Text text, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        if (!SpooferConfig.enabled || originalText == null) return originalText;
 
-        String raw = state.displayName.getString();
+        String raw = originalText.getString();
         String firstLine = raw.split("\n")[0];
         String cleanName = Formatting.strip(firstLine).trim();
 
-        if (cleanName.isEmpty()) return;
+        if (cleanName.isEmpty()) return originalText;
 
         if (PlayerBalanceTracker.hasBalance(cleanName)) {
             double bal = PlayerBalanceTracker.getBalance(cleanName);
@@ -44,7 +43,8 @@ public class EntityRendererMixin {
             result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
             result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
 
-            state.displayName = result;
+            return result;
         }
+        return originalText;
     }
 }
