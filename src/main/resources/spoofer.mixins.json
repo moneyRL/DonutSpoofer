@@ -1,3 +1,4 @@
+
 {
   "required": true,
   "package": "com.donutspoofer.mixin",
@@ -5,7 +6,8 @@
   "client": [
     "InGameHudMixin",
     "ClientPlayNetworkHandlerMixin",
-    "ChatHudMixin"
+    "ChatHudMixin",
+    "TextDisplayEntityShadowAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
