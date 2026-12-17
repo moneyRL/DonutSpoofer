@@ -6,7 +6,8 @@
     "InGameHudMixin",
     "ClientPlayNetworkHandlerMixin",
     "ChatHudMixin",
-    "PlayerEntityRendererMixin"
+    "PlayerEntityRendererMixin",
+    "TextDisplayMixin"
   ],
   "injectors": {
     "defaultRequire": 1
