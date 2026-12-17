@@ -1,17 +1,15 @@
 package com.donutspoofer.mixin;
 
+import com.donutspoofer.BelowNameScoreboardHelper;
+import com.donutspoofer.FakeNametagManager;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.s2c.play.ScoreboardObjectiveUpdateS2CPacket;
-import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.scoreboard.number.FixedNumberFormat;
-import net.minecraft.scoreboard.number.NumberFormat;
+import net.minecraft.network.packet.s2c.play.ScoreboardScoreResetS2CPacket;
+import net.minecraft.network.packet.s2c.play.ScoreboardScoreUpdateS2CPacket;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
@@ -22,8 +20,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import java.util.Optional;
 
 @Mixin(ClientPlayNetworkHandler.class)
 public class ClientPlayNetworkHandlerMixin {
@@ -63,6 +59,7 @@ public class ClientPlayNetworkHandlerMixin {
 
             SpooferConfig.spoofedBalance -= totalCost;
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
+            FakeNametagManager.refresh(displayTarget);
 
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player != null) {
@@ -117,35 +114,6 @@ public class ClientPlayNetworkHandlerMixin {
                 }
             }
         }
-    }
-
-    // Intercept the creation/update of the BELOW_NAME objective and replace its NumberFormat
-    @Inject(method = "onScoreboardObjectiveUpdate", at = @At("TAIL"))
-    private void onObjectiveUpdateTail(ScoreboardObjectiveUpdateS2CPacket packet, CallbackInfo ci) {
-        if (!SpooferConfig.enabled) return;
-
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.world == null) return;
-
-        Scoreboard scoreboard = client.world.getScoreboard();
-        ScoreboardObjective belowName = scoreboard.getObjectiveForSlot(ScoreboardDisplaySlot.BELOW_NAME);
-        if (belowName == null) return;
-
-        // Find the first tracked player and apply their balance to the objective
-        // (This is a fallback; per-player formatting is handled by per-score NumberFormat)
-        for (var entry : PlayerBalanceTracker.getAllBalances().entrySet()) {
-            String playerName = entry.getKey();
-            double balance = entry.getValue();
-            var score = scoreboard.getOrCreateScore(net.minecraft.scoreboard.ScoreHolder.fromName(playerName), belowName);
-            score.setNumberFormat(new FixedNumberFormat(createMoneyText(balance)));
-        }
-    }
-
-    private Text createMoneyText(double balance) {
-        MutableText text = Text.empty();
-        text.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
-        text.append(Text.literal(MoneyFormatter.formatScoreboard(balance)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
-        return text;
     }
 
     private void sendMoneyFullMessage() {
