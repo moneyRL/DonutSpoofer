@@ -29,23 +29,24 @@ public class PlayerEntityRendererMixin {
     private void spoofNametag(PlayerEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState, CallbackInfo ci) {
         if (!SpooferConfig.enabled) return;
 
-        String firstLine = "";
-        if (state.playerName != null) {
-            firstLine = state.playerName.getString().split("\n")[0];
-        }
-        if (firstLine.isEmpty() && state.displayName != null) {
-            firstLine = state.displayName.getString().split("\n")[0];
-        }
-        if (firstLine.isEmpty()) return;
+        Text source = (state.displayName != null && state.displayName.getString().contains("$"))
+                ? state.displayName
+                : (state.playerName != null && state.playerName.getString().contains("$") ? state.playerName : null);
 
+        if (source == null) return;
+
+        String rawFull = source.getString();
+        String firstLine = rawFull.split("\n")[0];
         String cleanName = Formatting.strip(firstLine).trim();
         if (!PlayerBalanceTracker.hasBalance(cleanName)) return;
 
         double bal = PlayerBalanceTracker.getBalance(cleanName);
         String formatted = MoneyFormatter.formatScoreboard(bal);
 
-        MutableText result = Text.literal(firstLine + "\n")
-                .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
+        int dollarIdx = rawFull.indexOf('$');
+        String prefix = (dollarIdx > 0) ? rawFull.substring(0, dollarIdx) : (firstLine + "\n");
+
+        MutableText result = Text.literal(prefix).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
         result.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
         result.append(Text.literal(formatted).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
 
