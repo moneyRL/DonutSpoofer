@@ -5,6 +5,7 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.decoration.Brightness;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.entity.decoration.DisplayEntity.BillboardMode;
 import net.minecraft.entity.decoration.DisplayEntity.TextDisplayEntity;
@@ -165,8 +166,8 @@ public class FakeNametagManager {
         display.setSilent(true);
         display.noClip = true;
 
-        // Fullbright so #00FF00 and #003F00 render identically to real nametags in all lighting
-        display.setBrightness(new DisplayEntity.Brightness(15, 15));
+        // Fullbright so #00FF00 and #003F00 render identically to real nametags
+        display.setBrightness(new Brightness(15, 15));
 
         display.setPosition(player.getX(), player.getY() + player.getHeight() + 0.3, player.getZ());
 
