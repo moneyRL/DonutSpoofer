@@ -1,5 +1,6 @@
 package com.donutspoofer;
 
+import com.donutspoofer.mixin.ArmorStandEntityAccessor;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.Entity;
@@ -51,7 +52,7 @@ public class FakeNametagManager {
             return;
         }
 
-        // Remove server-side $ 0 holograms near tracked players
+        // Remove server-spawned $ 0 / $ 127M holograms near tracked players
         List<Integer> toRemove = new ArrayList<>();
         for (Entity e : client.world.getEntities()) {
             if (e instanceof ArmorStandEntity as) {
@@ -71,7 +72,7 @@ public class FakeNametagManager {
             client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
         }
 
-        // Maintain our ArmorStand under each tracked player
+        // Maintain our own client-side ArmorStand above each tracked player
         List<UUID> active = new ArrayList<>();
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             String name = player.getName().getString();
@@ -87,8 +88,7 @@ public class FakeNametagManager {
                 removeStand(client, player.getUuid());
                 spawnStand(client, player);
             } else {
-                // keep the stand at the right spot under the player
-                stand.setPosition(player.getX(), player.getY() - 0.475, player.getZ());
+                stand.setPosition(player.getX(), player.getY() + player.getHeight(), player.getZ());
             }
         }
 
@@ -136,9 +136,12 @@ public class FakeNametagManager {
         if (client.world == null) return;
         String rawName = player.getName().getString();
         double bal = PlayerBalanceTracker.getBalance(rawName);
+        String displayName = PlayerBalanceTracker.getDisplayName(rawName);
+        if (displayName == null || displayName.isEmpty()) displayName = rawName;
 
-        // Only "$ 1B" — the vanilla player nametag ("NinjaRJ2014") stays visible above it.
-        MutableText text = Text.empty();
+        // Both lines: Name on line 1, "$ 5B" on line 2
+        MutableText text = Text.literal(displayName + "\n")
+                .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false));
         text.append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)));
         text.append(Text.literal(MoneyFormatter.formatScoreboard(bal))
                 .setStyle(Style.EMPTY.withColor(Formatting.WHITE).withBold(false)));
@@ -147,17 +150,17 @@ public class FakeNametagManager {
         int id = 1_000_000 + Math.abs(player.getUuid().hashCode() % 500_000);
         if (client.world.getEntityById(id) != null) id += 1;
         stand.setId(id);
+
+        // Marker -> height 0.0, so nametag is at Y + 0.5 (exact vanilla spot when placed at head height)
+        ((ArmorStandEntityAccessor) stand).invokeSetMarker(true);
+
         stand.setInvisible(true);
         stand.setNoGravity(true);
         stand.setSilent(true);
         stand.setCustomNameVisible(true);
         stand.setCustomName(text);
         stand.noClip = true;
-
-        // Player nametag is at player.getY() + 1.8 + 0.5.
-        // ArmorStand nametag is at standY + 1.975 + 0.5.
-        // Placing standY = player.getY() - 0.475 puts its nametag right below the player's name.
-        stand.setPosition(player.getX(), player.getY() - 0.475, player.getZ());
+        stand.setPosition(player.getX(), player.getY() + player.getHeight(), player.getZ());
 
         client.world.addEntity(stand);
         FAKE_STANDS.put(player.getUuid(), stand);
