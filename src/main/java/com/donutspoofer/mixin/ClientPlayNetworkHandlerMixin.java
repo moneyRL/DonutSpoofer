@@ -1,11 +1,14 @@
 package com.donutspoofer.mixin;
 
+import com.donutspoofer.BelowNameScoreboardHelper;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.network.packet.s2c.play.ScoreboardScoreResetS2CPacket;
+import net.minecraft.network.packet.s2c.play.ScoreboardScoreUpdateS2CPacket;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
@@ -36,6 +39,7 @@ public class ClientPlayNetworkHandlerMixin {
                 sendClientMessage(Text.literal("Usage: /pay <player> <amount>").formatted(Formatting.RED));
                 return;
             }
+
             String target = parts[1];
             String displayTarget = PlayerBalanceTracker.getExactName(target);
             double payAmount = MoneyFormatter.parseInput(parts[2]);
@@ -54,6 +58,7 @@ public class ClientPlayNetworkHandlerMixin {
 
             SpooferConfig.spoofedBalance -= totalCost;
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
+            BelowNameScoreboardHelper.addFakePayment(displayTarget, payAmount);
 
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player != null) {
@@ -83,8 +88,8 @@ public class ClientPlayNetworkHandlerMixin {
 
             String selfName = player.getName().getString();
             String displaySelf = (SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty())
-                ? SpooferConfig.spoofName
-                : selfName;
+                    ? SpooferConfig.spoofName
+                    : selfName;
 
             if (parts.length == 1) {
                 ci.cancel();
@@ -110,14 +115,34 @@ public class ClientPlayNetworkHandlerMixin {
         }
     }
 
+    // Re-apply spoofed BELOW_NAME balance after server score updates
+    @Inject(method = "onScoreboardScoreUpdate", at = @At("TAIL"))
+    private void onScoreboardScoreUpdateTail(ScoreboardScoreUpdateS2CPacket packet, CallbackInfo ci) {
+        if (!SpooferConfig.enabled) return;
+        BelowNameScoreboardHelper.onServerScoreUpdate(
+                packet.scoreHolderName(),
+                packet.objectiveName(),
+                packet.score(),
+                packet.numberFormat()
+        );
+    }
+
+    // Re-apply spoofed BELOW_NAME balance after server score reset
+    @Inject(method = "onScoreboardScoreReset", at = @At("TAIL"))
+    private void onScoreboardScoreResetTail(ScoreboardScoreResetS2CPacket packet, CallbackInfo ci) {
+        if (!SpooferConfig.enabled) return;
+        if (packet.objectiveName() == null) return;
+        BelowNameScoreboardHelper.applySpoofedBalance(packet.scoreHolderName());
+    }
+
     private void sendMoneyFullMessage() {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
         if (player == null) return;
 
         MutableText text = Text.empty()
-            .append(Text.literal("You have ").formatted(Formatting.WHITE))
-            .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
-            .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
+                .append(Text.literal("You have ").formatted(Formatting.WHITE))
+                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
+                .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
 
         player.sendMessage(text, false);
         player.sendMessage(text, true);
@@ -128,9 +153,9 @@ public class ClientPlayNetworkHandlerMixin {
         if (player == null) return;
 
         MutableText text = Text.empty()
-            .append(Text.literal(name + " has ").formatted(Formatting.WHITE))
-            .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
-            .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
+                .append(Text.literal(name + " has ").formatted(Formatting.WHITE))
+                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
+                .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
 
         player.sendMessage(text, false);
         player.sendMessage(text, true);
