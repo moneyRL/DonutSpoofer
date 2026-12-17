@@ -3,6 +3,8 @@ package com.donutspoofer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -71,31 +73,62 @@ public class PlayerBalanceTracker {
         return DISPLAY_NAMES.getOrDefault(key, ign);
     }
 
+    /**
+     * Returns the exact capitalization of the player name as shown in-game,
+     * preserving a leading dot if the target had one.
+     */
     public static String getExactName(String ign) {
         if (ign == null) return "";
         String trimmed = ign.trim();
+        boolean hasDot = trimmed.startsWith(".");
+        String plain = hasDot ? trimmed.substring(1) : trimmed;
+        String plainLower = plain.toLowerCase(Locale.ROOT);
 
         MinecraftClient client = MinecraftClient.getInstance();
+
+        // 1. Nearby world players
         if (client != null && client.world != null) {
             for (PlayerEntity player : client.world.getPlayers()) {
-                String name = player.getName().getString();
-                if (name.equalsIgnoreCase(trimmed)) {
-                    return name;
+                String[] candidates = {
+                        player.getName().getString(),
+                        player.getGameProfile().name(),
+                        player.getDisplayName().getString()
+                };
+                for (String candidate : candidates) {
+                    if (candidate == null) continue;
+                    String stripped = Formatting.strip(candidate);
+                    String withoutDot = stripped.startsWith(".") ? stripped.substring(1) : stripped;
+                    if (withoutDot.equalsIgnoreCase(plainLower)) {
+                        return (hasDot && !stripped.startsWith(".") ? "." : "") + stripped;
+                    }
                 }
             }
         }
 
+        // 2. Tab list
         if (client != null && client.getNetworkHandler() != null) {
             for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
                 String profileName = entry.getProfile().name();
-                if (profileName.equalsIgnoreCase(trimmed)) {
-                    return profileName;
+                if (profileName != null && profileName.equalsIgnoreCase(plainLower)) {
+                    return (hasDot ? "." : "") + profileName;
+                }
+                if (entry.getDisplayName() != null) {
+                    String display = Formatting.strip(entry.getDisplayName().getString());
+                    String withoutDot = display.startsWith(".") ? display.substring(1) : display;
+                    if (withoutDot.equalsIgnoreCase(plainLower)) {
+                        return (hasDot && !display.startsWith(".") ? "." : "") + display;
+                    }
                 }
             }
         }
 
-        String stored = getDisplayName(trimmed);
-        return (stored != null && !stored.isEmpty()) ? stored : trimmed;
+        // 3. Previously stored display name
+        String stored = DISPLAY_NAMES.get(plainLower);
+        if (stored != null && !stored.isEmpty()) {
+            return stored;
+        }
+
+        return trimmed;
     }
 
     public static Map<String, Double> getAllBalances() {
