@@ -1,13 +1,11 @@
 package com.donutspoofer.mixin;
 
-import com.donutspoofer.FakeElytraManager;
+import com.donutspoofer.FakeNametagManager;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
@@ -32,18 +30,33 @@ public class ClientPlayNetworkHandlerMixin {
         if (lower.startsWith("pay ")) {
             ci.cancel();
             String[] parts = cmd.split("\\s+");
-            if (parts.length != 3) { send(Text.literal("Usage: /pay <player> <amount>").formatted(Formatting.RED)); return; }
+            if (parts.length != 3) {
+                send(Text.literal("Usage: /pay <player> <amount>").formatted(Formatting.RED));
+                return;
+            }
             String target = parts[1];
             String displayTarget = PlayerBalanceTracker.getExactName(target);
             double payAmount = MoneyFormatter.parseInput(parts[2]);
-            if (payAmount <= 0) { send(Text.literal("Invalid amount!").formatted(Formatting.RED)); return; }
+            if (payAmount <= 0) {
+                send(Text.literal("Invalid amount!").formatted(Formatting.RED));
+                return;
+            }
             double tax = Math.max(1.0, Math.round(payAmount * 0.02));
             double total = payAmount + tax;
-            if (SpooferConfig.spoofedBalance < total) { send(Text.literal("You don't have enough money!").formatted(Formatting.RED)); return; }
+            if (SpooferConfig.spoofedBalance < total) {
+                send(Text.literal("You don't have enough money!").formatted(Formatting.RED));
+                return;
+            }
+
             SpooferConfig.spoofedBalance -= total;
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
+            FakeNametagManager.refresh(displayTarget);
+
             var player = MinecraftClient.getInstance().player;
-            if (player != null) player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.0f);
+            if (player != null) {
+                player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.0f);
+            }
+
             MutableText msg = Text.empty()
                     .append(Text.literal("You paid " + displayTarget + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
                     .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(false)))
@@ -51,6 +64,7 @@ public class ClientPlayNetworkHandlerMixin {
                     .append(Text.literal(" (+").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)))
                     .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(true)))
                     .append(Text.literal(MoneyFormatter.formatChatAmount(tax) + " tax)").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)));
+
             send(msg);
             return;
         }
@@ -61,8 +75,11 @@ public class ClientPlayNetworkHandlerMixin {
             String base = parts[0].toLowerCase();
             var player = MinecraftClient.getInstance().player;
             if (player == null) return;
+
             String self = player.getName().getString();
-            String displaySelf = SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty() ? SpooferConfig.spoofName : self;
+            String displaySelf = (SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty())
+                    ? SpooferConfig.spoofName : self;
+
             if (parts.length == 1) {
                 ci.cancel();
                 if (base.equals("money")) sendMoneyFull();
@@ -81,14 +98,6 @@ public class ClientPlayNetworkHandlerMixin {
         }
     }
 
-    // Cancel movement packets while fake gliding so server sees player standing still
-    @Inject(method = "sendPacket", at = @At("HEAD"), cancellable = true)
-    private void cancelMovementWhileGliding(net.minecraft.network.packet.Packet<?> packet, CallbackInfo ci) {
-        if (FakeElytraManager.isFakeGliding() && packet instanceof PlayerMoveC2SPacket) {
-            ci.cancel();
-        }
-    }
-
     private void sendMoneyFull() {
         var p = MinecraftClient.getInstance().player;
         if (p == null) return;
@@ -96,7 +105,8 @@ public class ClientPlayNetworkHandlerMixin {
                 .append(Text.literal("You have ").formatted(Formatting.WHITE))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
-        p.sendMessage(t, false); p.sendMessage(t, true);
+        p.sendMessage(t, false);
+        p.sendMessage(t, true);
     }
 
     private void sendBalance(String name, double amount) {
@@ -106,7 +116,8 @@ public class ClientPlayNetworkHandlerMixin {
                 .append(Text.literal(name + " has ").formatted(Formatting.WHITE))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
-        p.sendMessage(t, false); p.sendMessage(t, true);
+        p.sendMessage(t, false);
+        p.sendMessage(t, true);
     }
 
     private void send(Text t) {
