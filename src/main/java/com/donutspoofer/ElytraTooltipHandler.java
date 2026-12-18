@@ -3,6 +3,7 @@ package com.donutspoofer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
+import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 
 public class ElytraTooltipHandler {
@@ -15,8 +16,11 @@ public class ElytraTooltipHandler {
             lines.add(Text.literal("Elytra").formatted(Formatting.LIGHT_PURPLE));
             lines.add(Text.literal("Unbreaking III").formatted(Formatting.GRAY));
             lines.add(Text.literal("Mending").formatted(Formatting.GRAY));
-            lines.add(Text.literal(" ").append(Text.literal("$ ").formatted(Formatting.GREEN))
-                    .append(Text.literal(MoneyFormatter.formatScoreboard(SpooferConfig.elytraPrice)).formatted(Formatting.WHITE)));
+            lines.add(Text.literal(" ").append(
+                    Text.literal("$ ").setStyle(TextColor.fromRgb(0x00FF00).getStyle())
+            ).append(
+                    Text.literal(MoneyFormatter.formatScoreboard(SpooferConfig.elytraPrice)).formatted(Formatting.WHITE)
+            ));
         });
     }
 }
