@@ -7,8 +7,10 @@ public class SpooferConfig {
     public static String spoofPlaytimeDays = "10";
     public static String spoofPlaytimeHours = "3";
 
-    // UI / Client settings
     public static int theme = 0;
     public static boolean soundEnabled = true;
     public static boolean fakeElytra = false;
+
+    // Price of elytra on DonutSMP (tracked from chat)
+    public static double elytraPrice = 722_000_000.0;
 }
