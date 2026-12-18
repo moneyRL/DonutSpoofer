@@ -18,7 +18,7 @@ public class ItemRendererMixin {
         argsOnly = true,
         require = 0
     )
-    private ItemStack spoofElytraModel(ItemStack stack) {
+    private static ItemStack spoofElytraModel(ItemStack stack) {
         if (SpooferConfig.fakeElytra && stack.isOf(Items.COPPER_CHESTPLATE)) {
             ItemStack elytra = new ItemStack(Items.ELYTRA);
             elytra.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
