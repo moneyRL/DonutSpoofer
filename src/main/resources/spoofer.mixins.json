@@ -7,7 +7,6 @@
     "ClientPlayNetworkHandlerMixin",
     "ChatHudMixin",
     "TextDisplayEntityShadowAccessor",
-    "ItemRendererMixin",
     "ItemStackMixin"
   ],
   "injectors": {
