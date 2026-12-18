@@ -1,15 +1,13 @@
 package com.donutspoofer.mixin;
 
-import com.donutspoofer.BelowNameScoreboardHelper;
-import com.donutspoofer.FakeNametagManager;
+import com.donutspoofer.FakeElytraManager;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.s2c.play.ScoreboardScoreResetS2CPacket;
-import net.minecraft.network.packet.s2c.play.ScoreboardScoreUpdateS2CPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
@@ -28,122 +26,91 @@ public class ClientPlayNetworkHandlerMixin {
     @Inject(method = "sendChatCommand", at = @At("HEAD"), cancellable = true)
     private void interceptCommand(String command, CallbackInfo ci) {
         if (!SpooferConfig.enabled) return;
-
         String cmd = command.trim();
         String lower = cmd.toLowerCase();
 
-        // --- /pay Simulation ---
         if (lower.startsWith("pay ")) {
             ci.cancel();
             String[] parts = cmd.split("\\s+");
-            if (parts.length != 3) {
-                sendClientMessage(Text.literal("Usage: /pay <player> <amount>").formatted(Formatting.RED));
-                return;
-            }
-
+            if (parts.length != 3) { send(Text.literal("Usage: /pay <player> <amount>").formatted(Formatting.RED)); return; }
             String target = parts[1];
             String displayTarget = PlayerBalanceTracker.getExactName(target);
             double payAmount = MoneyFormatter.parseInput(parts[2]);
-            if (payAmount <= 0) {
-                sendClientMessage(Text.literal("Invalid amount!").formatted(Formatting.RED));
-                return;
-            }
-
-            double taxAmount = Math.max(1.0, Math.round(payAmount * 0.02));
-            double totalCost = payAmount + taxAmount;
-
-            if (SpooferConfig.spoofedBalance < totalCost) {
-                sendClientMessage(Text.literal("You don't have enough money!").formatted(Formatting.RED));
-                return;
-            }
-
-            SpooferConfig.spoofedBalance -= totalCost;
+            if (payAmount <= 0) { send(Text.literal("Invalid amount!").formatted(Formatting.RED)); return; }
+            double tax = Math.max(1.0, Math.round(payAmount * 0.02));
+            double total = payAmount + tax;
+            if (SpooferConfig.spoofedBalance < total) { send(Text.literal("You don't have enough money!").formatted(Formatting.RED)); return; }
+            SpooferConfig.spoofedBalance -= total;
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
-            FakeNametagManager.refresh(displayTarget);
-
-            ClientPlayerEntity player = MinecraftClient.getInstance().player;
-            if (player != null) {
-                player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.0f);
-            }
-
+            var player = MinecraftClient.getInstance().player;
+            if (player != null) player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.0f);
             MutableText msg = Text.empty()
-                .append(Text.literal("You paid " + displayTarget + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
-                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(false)))
-                .append(Text.literal(MoneyFormatter.formatPayAmount(payAmount)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
-                .append(Text.literal(" (+").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)))
-                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(true)))
-                .append(Text.literal(MoneyFormatter.formatChatAmount(taxAmount) + " tax)").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)));
-
-            sendClientMessage(msg);
+                    .append(Text.literal("You paid " + displayTarget + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
+                    .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(false)))
+                    .append(Text.literal(MoneyFormatter.formatPayAmount(payAmount)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
+                    .append(Text.literal(" (+").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)))
+                    .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(true)))
+                    .append(Text.literal(MoneyFormatter.formatChatAmount(tax) + " tax)").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)));
+            send(msg);
             return;
         }
 
-        // --- /money, /bal, /balance Simulation ---
-        if (lower.equals("money") || lower.equals("bal") || lower.equals("balance")
-                || lower.startsWith("money ") || lower.startsWith("bal ") || lower.startsWith("balance ")) {
-
+        if (lower.equals("bal") || lower.equals("balance") || lower.equals("money")
+                || lower.startsWith("bal ") || lower.startsWith("balance ") || lower.startsWith("money ")) {
             String[] parts = cmd.split("\\s+");
             String base = parts[0].toLowerCase();
-            ClientPlayerEntity player = MinecraftClient.getInstance().player;
+            var player = MinecraftClient.getInstance().player;
             if (player == null) return;
-
-            String selfName = player.getName().getString();
-            String displaySelf = (SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty())
-                    ? SpooferConfig.spoofName
-                    : selfName;
-
+            String self = player.getName().getString();
+            String displaySelf = SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty() ? SpooferConfig.spoofName : self;
             if (parts.length == 1) {
                 ci.cancel();
-                if (base.equals("money")) {
-                    sendMoneyFullMessage();
-                } else {
-                    sendBalanceMessage(displaySelf, SpooferConfig.spoofedBalance);
-                }
+                if (base.equals("money")) sendMoneyFull();
+                else sendBalance(displaySelf, SpooferConfig.spoofedBalance);
             } else if (parts.length == 2) {
                 String target = parts[1];
-                if (target.equalsIgnoreCase(selfName) || target.equalsIgnoreCase(displaySelf)) {
+                if (target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf)) {
                     ci.cancel();
-                    if (base.equals("money")) {
-                        sendMoneyFullMessage();
-                    } else {
-                        sendBalanceMessage(displaySelf, SpooferConfig.spoofedBalance);
-                    }
+                    if (base.equals("money")) sendMoneyFull();
+                    else sendBalance(displaySelf, SpooferConfig.spoofedBalance);
                 } else if (PlayerBalanceTracker.hasBalance(target)) {
                     ci.cancel();
-                    sendBalanceMessage(PlayerBalanceTracker.getDisplayName(target), PlayerBalanceTracker.getBalance(target));
+                    sendBalance(PlayerBalanceTracker.getDisplayName(target), PlayerBalanceTracker.getBalance(target));
                 }
             }
         }
     }
 
-    private void sendMoneyFullMessage() {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
-        if (player == null) return;
-
-        MutableText text = Text.empty()
-            .append(Text.literal("You have ").formatted(Formatting.WHITE))
-            .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
-            .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
-
-        player.sendMessage(text, false);
-        player.sendMessage(text, true);
+    // Cancel movement packets while fake gliding so server sees player standing still
+    @Inject(method = "sendPacket", at = @At("HEAD"), cancellable = true)
+    private void cancelMovementWhileGliding(net.minecraft.network.packet.Packet<?> packet, CallbackInfo ci) {
+        if (FakeElytraManager.isFakeGliding() && packet instanceof PlayerMoveC2SPacket) {
+            ci.cancel();
+        }
     }
 
-    private void sendBalanceMessage(String name, double amount) {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
-        if (player == null) return;
-
-        MutableText text = Text.empty()
-            .append(Text.literal(name + " has ").formatted(Formatting.WHITE))
-            .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
-            .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
-
-        player.sendMessage(text, false);
-        player.sendMessage(text, true);
+    private void sendMoneyFull() {
+        var p = MinecraftClient.getInstance().player;
+        if (p == null) return;
+        MutableText t = Text.empty()
+                .append(Text.literal("You have ").formatted(Formatting.WHITE))
+                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
+                .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
+        p.sendMessage(t, false); p.sendMessage(t, true);
     }
 
-    private void sendClientMessage(Text text) {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
-        if (player != null) player.sendMessage(text, false);
+    private void sendBalance(String name, double amount) {
+        var p = MinecraftClient.getInstance().player;
+        if (p == null) return;
+        MutableText t = Text.empty()
+                .append(Text.literal(name + " has ").formatted(Formatting.WHITE))
+                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
+                .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
+        p.sendMessage(t, false); p.sendMessage(t, true);
+    }
+
+    private void send(Text t) {
+        var p = MinecraftClient.getInstance().player;
+        if (p != null) p.sendMessage(t, false);
     }
 }
