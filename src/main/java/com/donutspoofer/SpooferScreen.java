@@ -10,7 +10,6 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.text.TextColor;
-import net.minecraft.util.Formatting;
 
 public class SpooferScreen extends Screen {
 
@@ -28,7 +27,7 @@ public class SpooferScreen extends Screen {
             {0xF2100B18, 0xF2191228, 0xFF241938, 0xFFE879F9, 0x33C026D3, 0xFFFDF4FF, 0xFFB59EC9}
     };
 
-    private int category = 0; // 0 = Visual, 1 = Client
+    private int category = 0;
     private int selectedVisual = 0;
     private int selectedClient = 1;
     private String statusText = "Lumen Client ready.";
@@ -44,21 +43,31 @@ public class SpooferScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+
         nameInput = new TextFieldWidget(this.textRenderer, 0, 0, 80, 16, Text.literal("Name"));
-        nameInput.setMaxLength(32); nameInput.setText(SpooferConfig.spoofName); addDrawableChild(nameInput);
+        nameInput.setMaxLength(32);
+        nameInput.setText(SpooferConfig.spoofName);
+        addDrawableChild(nameInput);
 
         moneyInput = new TextFieldWidget(this.textRenderer, 0, 0, 80, 16, Text.literal("Money"));
-        moneyInput.setMaxLength(32); moneyInput.setText(MoneyFormatter.formatScoreboard(SpooferConfig.spoofedBalance)); addDrawableChild(moneyInput);
+        moneyInput.setMaxLength(32);
+        moneyInput.setText(MoneyFormatter.formatScoreboard(SpooferConfig.spoofedBalance));
+        addDrawableChild(moneyInput);
 
         daysInput = new TextFieldWidget(this.textRenderer, 0, 0, 36, 16, Text.literal("Days"));
-        daysInput.setMaxLength(8); daysInput.setText(SpooferConfig.spoofPlaytimeDays); addDrawableChild(daysInput);
+        daysInput.setMaxLength(8);
+        daysInput.setText(SpooferConfig.spoofPlaytimeDays);
+        addDrawableChild(daysInput);
 
         hoursInput = new TextFieldWidget(this.textRenderer, 0, 0, 36, 16, Text.literal("Hours"));
-        hoursInput.setMaxLength(8); hoursInput.setText(SpooferConfig.spoofPlaytimeHours); addDrawableChild(hoursInput);
+        hoursInput.setMaxLength(8);
+        hoursInput.setText(SpooferConfig.spoofPlaytimeHours);
+        addDrawableChild(hoursInput);
 
         applyButton = ButtonWidget.builder(Text.literal("Apply"), b -> applySettings())
                 .dimensions(0, 0, 70, 18).build();
         addDrawableChild(applyButton);
+
         updateWidgetLayout();
     }
 
@@ -69,19 +78,37 @@ public class SpooferScreen extends Screen {
         int w = winW(), h = winH();
         int ox = (this.width - w) / 2, oy = (this.height - h) / 2;
         int rx = ox + 278, rw = w - 284;
-        boolean show = category == 0 && selectedVisual == 0;
-        int tx = rx + 58, tw = Math.max(60, rw - 70);
-        nameInput.setPosition(tx, oy + 52); nameInput.setWidth(tw);
-        moneyInput.setPosition(tx, oy + 74); moneyInput.setWidth(tw);
-        daysInput.setPosition(tx, oy + 96); daysInput.setWidth(40);
-        hoursInput.setPosition(tx + 46, oy + 96); hoursInput.setWidth(Math.max(30, tw - 46));
-        applyButton.setPosition(rx + 12, oy + 122); applyButton.setWidth(Math.min(90, rw - 24));
 
-        nameInput.visible = show; nameInput.setEditable(show);
-        moneyInput.visible = show; moneyInput.setEditable(show);
-        daysInput.visible = show; daysInput.setEditable(show);
-        hoursInput.visible = show; hoursInput.setEditable(show);
-        applyButton.visible = show; applyButton.active = show;
+        boolean show = category == 0 && selectedVisual == 0;
+
+        int tx = rx + 58;
+        int tw = Math.max(60, rw - 70);
+
+        nameInput.setPosition(tx, oy + 52);
+        nameInput.setWidth(tw);
+
+        moneyInput.setPosition(tx, oy + 74);
+        moneyInput.setWidth(tw);
+
+        daysInput.setPosition(tx, oy + 96);
+        daysInput.setWidth(40);
+
+        hoursInput.setPosition(tx + 46, oy + 96);
+        hoursInput.setWidth(Math.max(30, tw - 46));
+
+        applyButton.setPosition(rx + 12, oy + 122);
+        applyButton.setWidth(Math.min(90, rw - 24));
+
+        nameInput.visible = show;
+        nameInput.setEditable(show);
+        moneyInput.visible = show;
+        moneyInput.setEditable(show);
+        daysInput.visible = show;
+        daysInput.setEditable(show);
+        hoursInput.visible = show;
+        hoursInput.setEditable(show);
+        applyButton.visible = show;
+        applyButton.active = show;
     }
 
     private void applySettings() {
@@ -92,7 +119,7 @@ public class SpooferScreen extends Screen {
             SpooferConfig.spoofPlaytimeDays = daysInput.getText().trim();
             SpooferConfig.spoofPlaytimeHours = hoursInput.getText().trim();
             ConfigManager.save();
-            setStatus("Scoreboard settings applied.");
+            setStatus("Settings applied.");
             playClick(1.3f);
         } else {
             setStatus("Invalid money amount.");
@@ -101,19 +128,29 @@ public class SpooferScreen extends Screen {
         updateWidgetLayout();
     }
 
-    private void setStatus(String msg) { statusText = msg; statusTimer = 140; }
+    private void setStatus(String msg) {
+        statusText = msg;
+        statusTimer = 140;
+    }
 
     private void playClick(float pitch) {
         if (!SpooferConfig.soundEnabled) return;
         var c = MinecraftClient.getInstance();
-        if (c != null && c.player != null) c.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, pitch);
+        if (c != null && c.player != null) {
+            c.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, pitch);
+        }
     }
 
-    private int[] t() { return THEMES[Math.max(0, Math.min(THEMES.length - 1, SpooferConfig.theme))]; }
+    private int[] t() {
+        return THEMES[Math.max(0, Math.min(THEMES.length - 1, SpooferConfig.theme))];
+    }
 
     private void box(DrawContext ctx, int x1, int y1, int x2, int y2, int fill, int border) {
         ctx.fill(x1, y1, x2, y2, fill);
-        ctx.drawBorder(x1, y1, x2 - x1, y2 - y1, border);
+        ctx.fill(x1, y1, x2, y1 + 1, border);
+        ctx.fill(x1, y2 - 1, x2, y2, border);
+        ctx.fill(x1, y1, x1 + 1, y2, border);
+        ctx.fill(x2 - 1, y1, x2, y2, border);
     }
 
     private void toggle(DrawContext ctx, int x, int y, boolean on) {
@@ -128,22 +165,38 @@ public class SpooferScreen extends Screen {
         double mx = click.x(), my = click.y();
         int w = winW(), h = winH();
         int ox = (this.width - w) / 2, oy = (this.height - h) / 2;
-        int[] th = t();
 
         if (click.button() == 0) {
+            // Left sidebar categories
             if (mx >= ox + 6 && mx <= ox + 102) {
-                if (my >= oy + 56 && my <= oy + 74) { category = 0; updateWidgetLayout(); playClick(1.2f); return true; }
-                if (my >= oy + 78 && my <= oy + 96) { category = 1; updateWidgetLayout(); playClick(1.2f); return true; }
+                if (my >= oy + 56 && my <= oy + 74) {
+                    category = 0;
+                    updateWidgetLayout();
+                    playClick(1.2f);
+                    return true;
+                }
+                if (my >= oy + 78 && my <= oy + 96) {
+                    category = 1;
+                    updateWidgetLayout();
+                    playClick(1.2f);
+                    return true;
+                }
             }
 
+            // Middle panel cards
             if (mx >= ox + 108 + 4 && mx <= ox + 108 + 158 - 4) {
                 int cardY = oy + 30;
-                for (int i = 0; i < (category == 0 ? 4 : 2); i++) {
+                for (int i = 0; i < 2; i++) {
                     if (my >= cardY && my <= cardY + 32) {
                         if (mx >= ox + 108 + 158 - 36) {
                             if (category == 0) {
-                                if (i == 3) { SpooferConfig.fakeElytra = !SpooferConfig.fakeElytra; setStatus("Fake Elytra " + (SpooferConfig.fakeElytra ? "ON" : "OFF")); }
-                                else { SpooferConfig.enabled = !SpooferConfig.enabled; setStatus("Spoofer " + (SpooferConfig.enabled ? "ON" : "OFF")); }
+                                if (i == 0) {
+                                    SpooferConfig.enabled = !SpooferConfig.enabled;
+                                    setStatus("Spoofer " + (SpooferConfig.enabled ? "ON" : "OFF"));
+                                } else {
+                                    SpooferConfig.fakeElytra = !SpooferConfig.fakeElytra;
+                                    setStatus("Fake Elytra " + (SpooferConfig.fakeElytra ? "ON" : "OFF"));
+                                }
                             } else if (i == 0) {
                                 SpooferConfig.soundEnabled = !SpooferConfig.soundEnabled;
                                 setStatus("Audio " + (SpooferConfig.soundEnabled ? "ON" : "OFF"));
@@ -151,8 +204,9 @@ public class SpooferScreen extends Screen {
                             ConfigManager.save();
                             playClick(1.25f);
                         } else {
-                            if (category == 0) selectedVisual = i; else selectedClient = i;
-                            setStatus((category == 0 ? "Visual" : "Client") + " module selected.");
+                            if (category == 0) selectedVisual = i;
+                            else selectedClient = i;
+                            setStatus("Module selected.");
                             playClick(1.2f);
                         }
                         updateWidgetLayout();
@@ -162,18 +216,33 @@ public class SpooferScreen extends Screen {
                 }
             }
 
+            // Right panel theme buttons
             if (category == 1 && selectedClient == 1) {
                 int rx = ox + 278, rw = w - 284;
+
                 if (my >= oy + 60 && my <= oy + 76 && mx >= rx + 10 && mx <= rx + rw - 10) {
-                    SpooferConfig.theme = 5; ConfigManager.save(); setStatus("Theme: Rift Gold"); playClick(1.3f); return true;
+                    SpooferConfig.theme = 5;
+                    ConfigManager.save();
+                    setStatus("Theme: Rift Gold");
+                    playClick(1.3f);
+                    return true;
                 }
-                int gridY = oy + 80, colW = (rw - 26) / 2;
+
+                int gridY = oy + 80;
+                int colW = (rw - 26) / 2;
                 int[][] order = {{0, 1}, {2, 6}, {3, 4}};
-                for (int row = 0; row < 3; row++) for (int col = 0; col < 2; col++) {
-                    int idx = order[row][col];
-                    int bx = rx + 10 + col * (colW + 6), by = gridY + row * 22;
-                    if (mx >= bx && mx <= bx + colW && my >= by && my <= by + 18) {
-                        SpooferConfig.theme = idx; ConfigManager.save(); setStatus("Theme: " + THEME_NAMES[idx]); playClick(1.3f); return true;
+                for (int row = 0; row < 3; row++) {
+                    for (int col = 0; col < 2; col++) {
+                        int idx = order[row][col];
+                        int bx = rx + 10 + col * (colW + 6);
+                        int by = gridY + row * 22;
+                        if (mx >= bx && mx <= bx + colW && my >= by && my <= by + 18) {
+                            SpooferConfig.theme = idx;
+                            ConfigManager.save();
+                            setStatus("Theme: " + THEME_NAMES[idx]);
+                            playClick(1.3f);
+                            return true;
+                        }
                     }
                 }
             }
@@ -181,12 +250,16 @@ public class SpooferScreen extends Screen {
         return super.mouseClicked(click, doubled);
     }
 
-    @Override public void tick() { if (statusTimer > 0) statusTimer--; }
+    @Override
+    public void tick() {
+        if (statusTimer > 0) statusTimer--;
+    }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         renderBackground(ctx, mouseX, mouseY, delta);
         updateWidgetLayout();
+
         int w = winW(), h = winH();
         int ox = (this.width - w) / 2, oy = (this.height - h) / 2;
         int[] th = t();
@@ -195,6 +268,7 @@ public class SpooferScreen extends Screen {
 
         // Left sidebar
         box(ctx, ox + 4, oy + 4, ox + 100, oy + h - 4, th[1], th[4]);
+
         ctx.fill(ox + 10, oy + 10, ox + 22, oy + 22, th[3]);
         ctx.drawText(this.textRenderer, Text.literal("L").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[0])).withBold(false)), ox + 14, oy + 13, th[0], true);
         ctx.drawText(this.textRenderer, Text.literal("Lumen").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), ox + 26, oy + 13, th[5], true);
@@ -215,18 +289,27 @@ public class SpooferScreen extends Screen {
         box(ctx, mx, oy + 4, mx + mw, oy + h - 4, th[1], th[4]);
         ctx.drawText(this.textRenderer, Text.literal(category == 0 ? "Visual" : "Client").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), mx + 8, oy + 12, th[5], true);
 
-        String[] titles = category == 0 ? new String[]{"Scoreboard Spoofer", "Fake /bal", "Fake /pay", "Fake Elytra"} : new String[]{"Settings", "Theme"};
-        String[] subs = category == 0 ? new String[]{"Spoof sidebar values", "Local balance check", "Local payment", "Cosmetic elytra"} : new String[]{"Audio and controls", "Interface palette"};
+        String[] titles = category == 0
+                ? new String[]{"Spoofer", "Fake Elytra"}
+                : new String[]{"Settings", "Theme"};
+        String[] subs = category == 0
+                ? new String[]{"Sidebar, /bal, /pay", "Copper Chestplate -> Elytra"}
+                : new String[]{"Audio and controls", "Interface palette"};
 
         int cy = oy + 30;
         for (int i = 0; i < titles.length; i++) {
             boolean sel = (category == 0 ? selectedVisual : selectedClient) == i;
             box(ctx, mx + 4, cy, mx + mw - 4, cy + 32, sel ? th[4] : th[2], sel ? th[3] : th[4]);
             if (sel) ctx.fill(mx + 4, cy, mx + 6, cy + 32, th[3]);
+
             ctx.drawText(this.textRenderer, Text.literal(titles[i]).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), mx + 10, cy + 7, th[5], true);
             ctx.drawText(this.textRenderer, Text.literal(subs[i]).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[6])).withBold(false)), mx + 10, cy + 19, th[6], true);
-            boolean on = category == 0 ? (i == 3 ? SpooferConfig.fakeElytra : SpooferConfig.enabled) : (i == 0 && SpooferConfig.soundEnabled);
+
+            boolean on = category == 0
+                    ? (i == 0 ? SpooferConfig.enabled : SpooferConfig.fakeElytra)
+                    : (i == 0 && SpooferConfig.soundEnabled);
             toggle(ctx, mx + mw - 32, cy + 10, on);
+
             cy += 36;
         }
 
@@ -237,27 +320,34 @@ public class SpooferScreen extends Screen {
         if (category == 0) {
             String title = titles[Math.min(selectedVisual, titles.length - 1)];
             String sub = subs[Math.min(selectedVisual, subs.length - 1)];
+
             ctx.drawText(this.textRenderer, Text.literal(title).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), rx + 10, oy + 12, th[5], true);
             ctx.drawText(this.textRenderer, Text.literal(sub).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[6])).withBold(false)), rx + 10, oy + 24, th[6], true);
+
             if (selectedVisual == 0) {
                 ctx.drawText(this.textRenderer, Text.literal("Name").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[6])).withBold(false)), rx + 10, oy + 56, th[6], true);
                 ctx.drawText(this.textRenderer, Text.literal("Money").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[6])).withBold(false)), rx + 10, oy + 78, th[6], true);
                 ctx.drawText(this.textRenderer, Text.literal("Days / Hrs").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[6])).withBold(false)), rx + 10, oy + 100, th[6], true);
             } else {
-                ctx.drawText(this.textRenderer, Text.literal("Module enabled: " + (selectedVisual == 3 ? SpooferConfig.fakeElytra : SpooferConfig.enabled)).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), rx + 10, oy + 60, th[5], true);
+                ctx.drawText(this.textRenderer, Text.literal("Status: " + (SpooferConfig.fakeElytra ? "Enabled" : "Disabled")).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), rx + 10, oy + 60, th[5], true);
+                ctx.drawText(this.textRenderer, Text.literal("Double-jump with a Copper Chestplate").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[6])).withBold(false)), rx + 10, oy + 76, th[6], true);
+                ctx.drawText(this.textRenderer, Text.literal("to glide. Rocket boost works.").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[6])).withBold(false)), rx + 10, oy + 90, th[6], true);
             }
         } else if (selectedClient == 1) {
             ctx.drawText(this.textRenderer, Text.literal("Theme").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), rx + 10, oy + 12, th[5], true);
             ctx.drawText(this.textRenderer, Text.literal("Change palette").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[6])).withBold(false)), rx + 10, oy + 24, th[6], true);
             ctx.drawText(this.textRenderer, Text.literal(THEME_NAMES[SpooferConfig.theme]).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), rx + 10, oy + 44, th[5], true);
+
             int gy = oy + 60, cw = (rw - 26) / 2;
             int[][] order = {{0, 1}, {2, 6}, {3, 4}};
-            for (int row = 0; row < 3; row++) for (int col = 0; col < 2; col++) {
-                int idx = order[row][col];
-                int bx = rx + 10 + col * (cw + 6), by = gy + row * 22;
-                boolean sel = SpooferConfig.theme == idx;
-                box(ctx, bx, by, bx + cw, by + 18, sel ? THEMES[idx][3] : th[2], sel ? 0xFFFFFFFF : th[4]);
-                ctx.drawText(this.textRenderer, Text.literal(THEME_NAMES[idx]).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(sel ? THEMES[idx][0] : th[5])).withBold(false)), bx + 8, by + 5, th[5], true);
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 2; col++) {
+                    int idx = order[row][col];
+                    int bx = rx + 10 + col * (cw + 6), by = gy + row * 22;
+                    boolean sel = SpooferConfig.theme == idx;
+                    box(ctx, bx, by, bx + cw, by + 18, sel ? THEMES[idx][3] : th[2], sel ? 0xFFFFFFFF : th[4]);
+                    ctx.drawText(this.textRenderer, Text.literal(THEME_NAMES[idx]).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(sel ? THEMES[idx][0] : th[5])).withBold(false)), bx + 8, by + 5, th[5], true);
+                }
             }
         } else {
             ctx.drawText(this.textRenderer, Text.literal("Settings").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(th[5])).withBold(false)), rx + 10, oy + 12, th[5], true);
@@ -272,5 +362,8 @@ public class SpooferScreen extends Screen {
         super.render(ctx, mouseX, mouseY, delta);
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
 }
