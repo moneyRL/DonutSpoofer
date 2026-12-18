@@ -3,8 +3,10 @@ package com.donutspoofer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 public class FakeElytraManager {
@@ -38,22 +40,26 @@ public class FakeElytraManager {
         if (fakeGliding && player.isGliding()) {
             flightTicks++;
 
-            // Firework boost
+            // Rocket boost
             if (client.options.useKey.isPressed() && player.getMainHandStack().isOf(Items.FIREWORK_ROCKET)) {
                 Vec3d rot = player.getRotationVec(1.0F);
-                Vec3d vel = player.getVelocity();
-                player.setVelocity(vel.add(
-                        rot.x * 0.1 + (rot.x * 1.5 - vel.x) * 0.5,
-                        rot.y * 0.1 + (rot.y * 1.5 - vel.y) * 0.5,
-                        rot.z * 0.1 + (rot.z * 1.5 - vel.z) * 0.5
-                ));
+                player.setVelocity(player.getVelocity().add(rot.x * 0.5, 0.4, rot.z * 0.5));
+                player.playSound(SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 1.0f);
+
+                // Spawn a non-exploding rocket on the ground
+                ItemStack rocketStack = new ItemStack(Items.FIREWORK_ROCKET);
+                FireworkRocketEntity rocket = new FireworkRocketEntity(
+                        client.world, player.getX(), player.getY(), player.getZ(), rocketStack
+                );
+                client.world.addEntity(rocket);
+
+                player.getMainHandStack().decrement(1);
             }
 
-            // Slow down gradually (like real elytra)
+            // Slow down gradually
             double drag = Math.min(0.98, 1.0 - (flightTicks * 0.0005));
             player.setVelocity(player.getVelocity().multiply(drag));
 
-            // Land when close to ground
             if (player.getY() <= client.world.getBottomY() + 1 || player.isOnGround()) {
                 stopGliding(player);
             }
