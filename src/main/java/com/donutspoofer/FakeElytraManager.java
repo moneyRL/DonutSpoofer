@@ -13,7 +13,7 @@ public class FakeElytraManager {
     private static boolean fakeGliding = false;
 
     public static void tick(MinecraftClient client) {
-        if (client == null || client.player == null) return;
+        if (client == null || client.player == null || client.world == null) return;
         ClientPlayerEntity player = client.player;
 
         if (!SpooferConfig.fakeElytra) {
@@ -54,7 +54,7 @@ public class FakeElytraManager {
             player.setVelocity(player.getVelocity().multiply(drag));
 
             // Land when close to ground
-            if (player.getY() <= player.getWorld().getBottomY() + 1 || player.isOnGround()) {
+            if (player.getY() <= client.world.getBottomY() + 1 || player.isOnGround()) {
                 stopGliding(player);
             }
         }
