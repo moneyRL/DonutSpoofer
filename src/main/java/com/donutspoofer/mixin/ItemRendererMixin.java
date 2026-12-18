@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class ItemRendererMixin {
 
     @ModifyVariable(
-        method = "renderItem",
+        method = "renderItem(Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;IILnet/minecraft/client/render/model/BakedModel;)V",
         at = @At("HEAD"),
         argsOnly = true,
-        require = 0
+        ordinal = 0
     )
     private static ItemStack spoofElytraModel(ItemStack stack) {
         if (SpooferConfig.fakeElytra && stack.isOf(Items.COPPER_CHESTPLATE)) {
