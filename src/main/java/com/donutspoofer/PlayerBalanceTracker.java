@@ -82,7 +82,6 @@ public class PlayerBalanceTracker {
 
         MinecraftClient client = MinecraftClient.getInstance();
 
-        // 1. Nearby world players (strip \n and formatting codes)
         if (client != null && client.world != null) {
             for (PlayerEntity player : client.world.getPlayers()) {
                 String[] candidates = {
@@ -102,7 +101,6 @@ public class PlayerBalanceTracker {
             }
         }
 
-        // 2. Tab list
         if (client != null && client.getNetworkHandler() != null) {
             for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
                 String profileName = entry.getProfile().name();
@@ -120,13 +118,17 @@ public class PlayerBalanceTracker {
             }
         }
 
-        // 3. Previously stored display name
         String stored = DISPLAY_NAMES.get(plainLower);
         if (stored != null && !stored.isEmpty()) {
             return stored;
         }
 
         return trimmed;
+    }
+
+    public static void clear() {
+        BALANCES.clear();
+        DISPLAY_NAMES.clear();
     }
 
     public static Map<String, Double> getAllBalances() {
