@@ -27,10 +27,9 @@ public class SpooferScreen extends Screen {
             {0xF20E0916, 0xF2171026, 0xFF221736, 0xFFE879F9, 0x33C026D3, 0xFFFDF4FF, 0xFFB29BC6}
     };
 
-    private int category = 0;
+    private int category = 0; // 0 Visual, 1 Client
     private int selectedVisual = 0;
-    private int selectedClient = 1;
-    private boolean showOnlyOn = false;
+    private int selectedClient = 1; // Theme
     private String statusText = "Lumen Client ready.";
     private int statusTimer = 160;
 
@@ -85,16 +84,11 @@ public class SpooferScreen extends Screen {
         int inputX = rx + 68;
         int inputW = Math.max(60, rw - 82);
 
-        nameInput.setPosition(inputX, oy + 52);
-        nameInput.setWidth(inputW);
-        moneyInput.setPosition(inputX, oy + 76);
-        moneyInput.setWidth(inputW);
-        daysInput.setPosition(inputX, oy + 100);
-        daysInput.setWidth(40);
-        hoursInput.setPosition(inputX + 46, oy + 100);
-        hoursInput.setWidth(Math.max(30, inputW - 46));
-        applyButton.setPosition(rx + 14, oy + 132);
-        applyButton.setWidth(86);
+        nameInput.setPosition(inputX, oy + 52); nameInput.setWidth(inputW);
+        moneyInput.setPosition(inputX, oy + 76); moneyInput.setWidth(inputW);
+        daysInput.setPosition(inputX, oy + 100); daysInput.setWidth(40);
+        hoursInput.setPosition(inputX + 46, oy + 100); hoursInput.setWidth(Math.max(30, inputW - 46));
+        applyButton.setPosition(rx + 14, oy + 132); applyButton.setWidth(86);
 
         nameInput.visible = showScoreFields; nameInput.setEditable(showScoreFields);
         moneyInput.visible = showScoreFields; moneyInput.setEditable(showScoreFields);
@@ -119,10 +113,7 @@ public class SpooferScreen extends Screen {
         }
     }
 
-    private void setStatus(String msg) {
-        statusText = msg;
-        statusTimer = 160;
-    }
+    private void setStatus(String msg) { statusText = msg; statusTimer = 160; }
 
     private void playClick(float pitch) {
         if (!SpooferConfig.soundEnabled) return;
@@ -175,11 +166,6 @@ public class SpooferScreen extends Screen {
         }
 
         int midX = ox + 140, midW = 200;
-        if (my >= oy + 14 && my <= oy + 28) {
-            if (mx >= midX + 106 && mx <= midX + 148) { showOnlyOn = false; playClick(1.1f); return true; }
-            if (mx >= midX + 152 && mx <= midX + 194) { showOnlyOn = true; playClick(1.1f); return true; }
-        }
-
         if (mx >= midX + 6 && mx <= midX + midW - 6) {
             int cardY = oy + 36;
             for (int i = 0; i < 2; i++) {
@@ -241,9 +227,7 @@ public class SpooferScreen extends Screen {
     }
 
     @Override
-    public void tick() {
-        if (statusTimer > 0) statusTimer--;
-    }
+    public void tick() { if (statusTimer > 0) statusTimer--; }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
@@ -280,11 +264,6 @@ public class SpooferScreen extends Screen {
         int mx = ox + 140, mw = 200;
         roundedCard(ctx, mx, oy + 6, mx + mw, oy + h - 6, t[1], t[4], t[0]);
         drawText(ctx, category == 0 ? "Visual" : "Client", mx + 10, oy + 16, t[5]);
-
-        roundedCard(ctx, mx + 106, oy + 14, mx + 148, oy + 28, !showOnlyOn ? t[4] : t[2], !showOnlyOn ? t[3] : t[4], t[1]);
-        drawText(ctx, "All", mx + 119, oy + 18, !showOnlyOn ? t[5] : t[6]);
-        roundedCard(ctx, mx + 152, oy + 14, mx + 194, oy + 28, showOnlyOn ? t[4] : t[2], showOnlyOn ? t[3] : t[4], t[1]);
-        drawText(ctx, "On", mx + 167, oy + 18, showOnlyOn ? t[5] : t[6]);
 
         String[] titles = category == 0
                 ? new String[]{"Spoofer", "Fake Elytra"}
