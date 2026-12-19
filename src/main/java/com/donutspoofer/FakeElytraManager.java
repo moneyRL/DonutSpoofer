@@ -35,7 +35,7 @@ public class FakeElytraManager {
         boolean jumpPressed = client.options.jumpKey.isPressed();
         boolean usePressed = client.options.useKey.isPressed();
 
-        // ----- Double-jump detection (second press within 300 ms in air) -----
+        // Double-jump detection: second press within 300 ms while in air
         long now = System.currentTimeMillis();
         if (jumpPressed && !wasJumpPressed) {
             if (!player.isOnGround() && !fakeGliding && (now - lastJumpTime) <= 300L) {
@@ -52,12 +52,12 @@ public class FakeElytraManager {
             return;
         }
 
-        // keep client-side glide state active
+        // Keep client-side glide state active
         if (!player.isGliding()) {
             player.startGliding();
         }
 
-        // ----- Land before touching the ground -----
+        // Land before touching the ground
         BlockPos below = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
         boolean nearGround = player.isOnGround()
                 || (client.world.getBlockState(below).isSolid()
@@ -72,14 +72,12 @@ public class FakeElytraManager {
 
         flightTicks++;
 
-        // ----- Rocket boost -----
+        // Rocket boost
         if (usePressed && !wasUsePressed && rocketBoostTicks <= 0
                 && player.getMainHandStack().isOf(Items.FIREWORK_ROCKET)) {
             rocketBoostTicks = 80;
             player.getMainHandStack().decrement(1);
             player.playSound(SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 1.0f);
-            // force velocity sync so the server doesn't reject the sudden upward movement
-            player.hurtMarked = true;
         }
         wasUsePressed = usePressed;
 
@@ -91,7 +89,6 @@ public class FakeElytraManager {
             Vec3d boost = new Vec3d(rot.x * 0.14, Math.max(rot.y * 0.12, -0.04) + 0.06, rot.z * 0.14);
             vel = vel.add(boost).multiply(0.98);
         } else {
-            // normal glide physics
             double dive = -rot.y;
             double forwardSpeed = 0.085 * Math.max(0.4, 1.0 + dive * 1.5);
             double gravity = 0.05 * (0.35 + Math.max(0.0, rot.y));
@@ -117,7 +114,6 @@ public class FakeElytraManager {
             if (player.isGliding()) {
                 player.stopGliding();
             }
-            // return to the position the server knows about (server isolation)
             player.setVelocity(0.0, Math.min(0.0, player.getVelocity().y), 0.0);
         }
     }
