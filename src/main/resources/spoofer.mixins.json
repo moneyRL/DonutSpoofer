@@ -8,9 +8,7 @@
     "ChatHudMixin",
     "TextDisplayEntityShadowAccessor",
     "ItemStackMixin",
-    "FireworkRocketEntityMixin",
-    "PlayerEntityRendererMixin",
-    "ArmorFeatureRendererMixin"
+    "PlayerEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
