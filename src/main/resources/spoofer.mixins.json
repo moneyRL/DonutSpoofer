@@ -9,7 +9,9 @@
     "TextDisplayEntityShadowAccessor",
     "ItemStackMixin",
     "PlayerEntityRendererMixin",
-    "ClientCommonNetworkHandlerMixin"
+    "ClientCommonNetworkHandlerMixin",
+    "LivingEntityEquipmentMixin",
+    "PlayerInventoryMixin"
   ],
   "injectors": {
     "defaultRequire": 1
