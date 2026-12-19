@@ -20,4 +20,12 @@ public class ItemStackMixin {
             cir.setReturnValue(Text.literal("Elytra").formatted(Formatting.LIGHT_PURPLE));
         }
     }
+
+    @Inject(method = "hasGlint", at = @At("HEAD"), cancellable = true)
+    public void spoofElytraGlint(CallbackInfoReturnable<Boolean> cir) {
+        ItemStack stack = (ItemStack) (Object) this;
+        if (SpooferConfig.fakeElytra && stack.isOf(Items.COPPER_CHESTPLATE)) {
+            cir.setReturnValue(true);
+        }
+    }
 }
