@@ -3,21 +3,19 @@ package com.donutspoofer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-
-import java.util.HashSet;
-import java.util.Set;
 
 public class FakeElytraManager {
     private static boolean wasJumpPressed = false;
+    private static boolean wasUsePressed = false;
     private static int flightTicks = 0;
+    private static int rocketBoostTicks = 0;
     private static boolean fakeGliding = false;
-
-    private static final Set<FireworkRocketEntity> OUR_ROCKETS = new HashSet<>();
 
     public static void tick(MinecraftClient client) {
         if (client == null || client.player == null || client.world == null) return;
@@ -35,61 +33,98 @@ public class FakeElytraManager {
         }
 
         boolean jumpPressed = client.options.jumpKey.isPressed();
-        if (jumpPressed && !wasJumpPressed && !player.isOnGround() && !player.isGliding()) {
+        boolean usePressed = client.options.useKey.isPressed();
+
+        // Double jump in air to start gliding
+        if (jumpPressed && !wasJumpPressed && !player.isOnGround() && !fakeGliding) {
             player.startGliding();
             fakeGliding = true;
             flightTicks = 0;
         }
         wasJumpPressed = jumpPressed;
 
-        if (fakeGliding && player.isGliding()) {
-            flightTicks++;
+        if (!fakeGliding) {
+            wasUsePressed = usePressed;
+            return;
+        }
 
-            // Use rocket while gliding
-            if (client.options.useKey.isPressed() && player.getMainHandStack().isOf(Items.FIREWORK_ROCKET)) {
-                Vec3d rot = player.getRotationVec(1.0F);
-                player.setVelocity(player.getVelocity().add(rot.x * 0.5, 0.4, rot.z * 0.5));
+        // Keep gliding active client-side (server resets are ignored)
+        if (!player.isGliding()) {
+            player.startGliding();
+        }
 
-                player.playSound(SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 1.0f);
+        // Check ground landing
+        BlockPos below = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
+        boolean nearGround = player.isOnGround()
+                || (client.world.getBlockState(below).isSolid() && player.getVelocity().y <= 0.0 && player.getY() - below.getY() <= 0.8);
 
-                // Attach the rocket to the player so it follows and boosts, instead of bouncing
-                ItemStack rocketStack = new ItemStack(Items.FIREWORK_ROCKET);
-                FireworkRocketEntity rocket = new FireworkRocketEntity(client.world, rocketStack, player);
-                OUR_ROCKETS.add(rocket);
-                client.world.addEntity(rocket);
+        if (nearGround) {
+            stopGliding(client, player);
+            wasUsePressed = usePressed;
+            return;
+        }
 
-                player.getMainHandStack().decrement(1);
+        flightTicks++;
+
+        // Firework rocket boost (edge-triggered so 1 press = 1 rocket)
+        if (usePressed && !wasUsePressed && rocketBoostTicks <= 0
+                && player.getMainHandStack().isOf(Items.FIREWORK_ROCKET)) {
+            rocketBoostTicks = 80; // ~4 seconds of boost
+            player.getMainHandStack().decrement(1);
+            player.playSound(SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 1.0f);
+        }
+        wasUsePressed = usePressed;
+
+        Vec3d rot = player.getRotationVec(1.0F);
+        Vec3d vel = player.getVelocity();
+
+        if (rocketBoostTicks > 0) {
+            rocketBoostTicks--;
+
+            // Strong forward/upward rocket momentum
+            Vec3d boost = new Vec3d(rot.x * 0.14, Math.max(rot.y * 0.12, -0.04) + 0.06, rot.z * 0.14);
+            vel = vel.add(boost).multiply(0.98);
+
+            // Rocket particles around player client-side
+            for (int i = 0; i < 2; i++) {
+                double px = player.getX() - rot.x * 0.8 + (client.world.random.nextDouble() - 0.5) * 0.4;
+                double py = player.getY() + 0.4 + (client.world.random.nextDouble() - 0.5) * 0.4;
+                double pz = player.getZ() - rot.z * 0.8 + (client.world.random.nextDouble() - 0.5) * 0.4;
+                client.world.addParticle(ParticleTypes.FIREWORK, px, py, pz, 0.0, 0.0, 0.0);
             }
+        } else {
+            // Normal elytra glide physics: dive to gain speed, climb to slow down
+            double dive = -rot.y; // looking down = positive
+            double forwardSpeed = 0.085 * Math.max(0.4, 1.0 + dive * 1.5);
+            double gravity = 0.05 * (0.35 + Math.max(0.0, rot.y));
 
-            // Gradual slowdown
-            double drag = Math.min(0.98, 1.0 - (flightTicks * 0.0005));
-            player.setVelocity(player.getVelocity().multiply(drag));
+            vel = vel.add(rot.x * forwardSpeed, -gravity, rot.z * forwardSpeed);
+            vel = vel.multiply(0.975);
 
-            if (player.getY() <= client.world.getBottomY() + 1 || player.isOnGround()) {
-                stopGliding(client, player);
+            // Gradual slowdown over long flight
+            if (flightTicks > 120) {
+                vel = vel.multiply(0.992);
             }
         }
+
+        player.setVelocity(vel);
+        player.velocityModified = true;
     }
 
     public static boolean isFakeGliding() {
         return fakeGliding;
     }
 
-    public static boolean isOurRocket(FireworkRocketEntity rocket) {
-        return OUR_ROCKETS.contains(rocket);
-    }
-
     public static void stopGliding(MinecraftClient client, ClientPlayerEntity player) {
         fakeGliding = false;
         flightTicks = 0;
-        if (player != null && player.isGliding()) {
-            player.stopGliding();
-        }
-        if (client != null && client.world != null) {
-            for (FireworkRocketEntity rocket : OUR_ROCKETS) {
-                if (!rocket.isRemoved()) rocket.discard();
+        rocketBoostTicks = 0;
+        if (player != null) {
+            if (player.isGliding()) {
+                player.stopGliding();
             }
+            player.setVelocity(0.0, Math.min(0.0, player.getVelocity().y), 0.0);
+            player.velocityModified = true;
         }
-        OUR_ROCKETS.clear();
     }
 }
