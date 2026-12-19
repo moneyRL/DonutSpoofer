@@ -23,8 +23,7 @@ public class ClientCommonNetworkHandlerMixin {
         }
 
         if (packet instanceof ClientCommandC2SPacket cmd) {
-            if (cmd.getMode() == ClientCommandC2SPacket.Mode.START_FALL_FLYING
-                    || cmd.getMode() == ClientCommandC2SPacket.Mode.STOP_FALL_FLYING) {
+            if (cmd.getMode() == ClientCommandC2SPacket.Mode.START_FALL_FLYING) {
                 ci.cancel();
             }
         }
