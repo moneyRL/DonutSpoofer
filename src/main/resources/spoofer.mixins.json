@@ -12,7 +12,8 @@
     "ClientCommonNetworkHandlerMixin",
     "LivingEntityEquipmentMixin",
     "PlayerEntityMixin",
-    "PlayerInventoryMixin"
+    "PlayerInventoryMixin",
+    "ClientPlayerEntityElytraMixin"
   ],
   "injectors": {
     "defaultRequire": 1
