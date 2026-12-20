@@ -14,10 +14,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
       - name: Build with Gradle
         run: gradle build
-      - name: Rename Jar to Txt
-        run: cp build/libs/donut-spoofer-1.0.0.jar build/libs/donut-spoofer-1.0.0.txt
-      - name: Upload Mod
+      - name: List build output
+        run: ls -la build/libs/
+      - name: Upload Mod Jar
         uses: actions/upload-artifact@v4
         with:
           name: Donut-Spoofer-Mod
-          path: build/libs/donut-spoofer-1.0.0.txt
+          path: |
+            build/libs/*.jar
+            build/libs/*.txt
+          if-no-files-found: error
