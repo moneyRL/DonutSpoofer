@@ -13,6 +13,21 @@ import net.minecraft.text.TextColor;
 
 public class SpooferScreen extends Screen {
 
+    private static final String[] THEME_NAMES = {
+            "Amethyst Bloom", "Azure Drift", "Crimson Pulse",
+            "Emberfall", "Winterglass", "Rift Gold", "Prism"
+    };
+    // {bg, panel, card, accent, accentSoft, text, subText}
+    private static final int[][] THEMES = {
+            {0xF2100E18, 0xF2181425, 0xFF221D34, 0xFFB388FF, 0x338B5CF6, 0xFFF5EEFF, 0xFFA79BB8},
+            {0xF208111C, 0xF20E1926, 0xFF132436, 0xFF38BDF8, 0x3314B8E0, 0xFFE0F2FE, 0xFF7DA2BF},
+            {0xF2140A0D, 0xF21E1014, 0xFF2B161C, 0xFFFF6B81, 0x33E11D48, 0xFFFFF1F2, 0xFFB88A92},
+            {0xF2130F0A, 0xF21D1610, 0xFF2A2015, 0xFFFBBF24, 0x33D97706, 0xFFFFF7ED, 0xFFB89F7D},
+            {0xF20B1116, 0xF2111A22, 0xFF192630, 0xFFBAE6FD, 0x330EA5E9, 0xFFF0F9FF, 0xFF8CA6B8},
+            {0xF2121010, 0xF21B1717, 0xFF261F1F, 0xFFF5C26B, 0x33D99A2B, 0xFFFFF8EB, 0xFFB5A38C},
+            {0xF2100B18, 0xF2191228, 0xFF241938, 0xFFE879F9, 0x33C026D3, 0xFFFDF4FF, 0xFFB59EC9}
+    };
+
     private static final String[][] PANELS = {
             {"Visual", "Spoofer", "Fake Elytra", "Fullbright", "Custom Glint"},
             {"Donut", "Fake /bal", "Fake /pay"},
@@ -131,7 +146,7 @@ public class SpooferScreen extends Screen {
         return switch (module) {
             case "Spoofer" -> SpooferConfig.enabled;
             case "Fake Elytra" -> SpooferConfig.fakeElytra;
-            case "Fullbright" -> SpooferConfig.soundEnabled; // placeholder
+            case "Fullbright" -> SpooferConfig.soundEnabled;
             case "Custom Glint" -> false;
             case "Settings" -> SpooferConfig.soundEnabled;
             default -> true;
@@ -165,7 +180,6 @@ public class SpooferScreen extends Screen {
         double mx = click.x(), my = click.y();
         if (click.button() != 0) return super.mouseClicked(click, doubled);
 
-        // Check panel headers for drag start
         for (int p = 0; p < PANELS.length; p++) {
             int x = panelX[p], y = panelY[p];
             if (mx >= x && mx <= x + PANEL_W && my >= y && my <= y + HEADER_H) {
@@ -176,7 +190,6 @@ public class SpooferScreen extends Screen {
             }
         }
 
-        // Module rows
         for (int p = 0; p < PANELS.length; p++) {
             String[] panel = PANELS[p];
             int x = panelX[p], y = panelY[p] + HEADER_H;
@@ -195,7 +208,6 @@ public class SpooferScreen extends Screen {
             }
         }
 
-        // Theme buttons
         if ("Theme".equals(selectedModule)) {
             int rx = this.width - 270, ry = 120;
             int startY = ry + 24;
@@ -244,7 +256,6 @@ public class SpooferScreen extends Screen {
 
         int[] t = th();
 
-        // Panels
         for (int p = 0; p < PANELS.length; p++) {
             String[] panel = PANELS[p];
             int x = panelX[p], y = panelY[p];
@@ -256,7 +267,6 @@ public class SpooferScreen extends Screen {
             ctx.fill(x, y, x + 1, y + panelH, 0xFF2A2A35);
             ctx.fill(x + PANEL_W - 1, y, x + PANEL_W, y + panelH, 0xFF2A2A35);
 
-            // Header (draggable)
             drawText(ctx, panel[0], x + 8, y + 6, 0xFFD4D4DC);
             drawText(ctx, "⋮⋮", x + PANEL_W - 16, y + 6, 0xFF6B7280);
 
@@ -278,7 +288,6 @@ public class SpooferScreen extends Screen {
                     drawText(ctx, mod, x + 10, rowY + 5, enabled ? t[5] : 0xFF6B7280);
                 }
 
-                // ON / OFF indicator dot
                 int dotColor = enabled ? 0xFF22C55E : 0xFFEF4444;
                 ctx.fill(x + PANEL_W - 14, rowY + 7, x + PANEL_W - 10, rowY + 11, dotColor);
 
@@ -286,7 +295,6 @@ public class SpooferScreen extends Screen {
             }
         }
 
-        // Right settings card
         int rx = this.width - 270, ry = 120, rw = 250, rh = 160;
         ctx.fill(rx, ry, rx + rw, ry + rh, 0xF214141A);
         ctx.fill(rx, ry, rx + rw, ry + 1, 0xFF2A2A35);
