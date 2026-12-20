@@ -9,6 +9,31 @@ import net.minecraft.text.TextColor;
 public final class BasicHuds {
     private BasicHuds() {}
 
+    private static void drawBox(HudElement e, DrawContext ctx, MinecraftClient mc, String text, int textRgb) {
+        int fontW = mc.textRenderer.getWidth(text);
+        int padX = 8, padY = 4;
+        int innerW = fontW + padX * 2;
+        int innerH = mc.textRenderer.fontHeight + padY * 2;
+
+        // Size on screen (after scaling) so dragging and outlines match
+        e.w = Math.round(innerW * e.scale);
+        e.h = Math.round(innerH * e.scale);
+
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.translate((float) e.x, (float) e.y);
+        m.scale(e.scale, e.scale);
+
+        ctx.fill(0, 0, innerW, innerH, 0xCC101014);
+        ctx.drawText(mc.textRenderer,
+                Text.literal(text).setStyle(Style.EMPTY
+                        .withColor(TextColor.fromRgb(textRgb))
+                        .withBold(false)),
+                padX, padY, 0xFFFFFFFF, false);
+
+        m.popMatrix();
+    }
+
     public static class Watermark extends HudElement {
         public Watermark() { super("watermark"); }
 
@@ -17,19 +42,7 @@ public final class BasicHuds {
             if (!visible) return;
             MinecraftClient mc = MinecraftClient.getInstance();
             String name = mc.getSession().getUsername();
-            String text = "Lumen - " + name;
-            int fontW = mc.textRenderer.getWidth(text);
-            int padX = 8, padY = 4;
-            int boxW = (int) ((fontW + padX * 2) * scale);
-            int boxH = (int) ((mc.textRenderer.fontHeight + padY * 2) * scale);
-            this.w = boxW; this.h = boxH;
-
-            ctx.fill(x, y, x + boxW, y + boxH, 0xCC101014);
-            ctx.drawText(mc.textRenderer,
-                    Text.literal(text).setStyle(Style.EMPTY
-                            .withColor(TextColor.fromRgb(UiConfig.theme().accent & 0xFFFFFF))
-                            .withBold(false)),
-                    x + padX, y + padY, 0xFFFFFFFF, false);
+            drawBox(this, ctx, mc, "Lumen - " + name, UiConfig.theme().accent & 0xFFFFFF);
         }
     }
 
@@ -43,18 +56,7 @@ public final class BasicHuds {
             if (mc.player == null) return;
             String text = String.format("XYZ %.0f / %.0f / %.0f",
                     mc.player.getX(), mc.player.getY(), mc.player.getZ());
-            int fontW = mc.textRenderer.getWidth(text);
-            int padX = 8, padY = 4;
-            int boxW = fontW + padX * 2;
-            int boxH = mc.textRenderer.fontHeight + padY * 2;
-            this.w = boxW; this.h = boxH;
-
-            ctx.fill(x, y, x + boxW, y + boxH, 0xCC101014);
-            ctx.drawText(mc.textRenderer,
-                    Text.literal(text).setStyle(Style.EMPTY
-                            .withColor(TextColor.fromRgb(0xFFF5EEFF))
-                            .withBold(false)),
-                    x + padX, y + padY, 0xFFFFFFFF, false);
+            drawBox(this, ctx, mc, text, 0xF5EEFF);
         }
     }
 }
