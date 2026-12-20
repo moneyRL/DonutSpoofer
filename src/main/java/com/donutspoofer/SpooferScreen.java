@@ -360,4 +360,67 @@ public class SpooferScreen extends Screen {
         if (activeInput == null) return;
         switch (activeInput) {
             case "Name" -> SpooferConfig.spoofName = inputBuffer.trim();
-            case "Money
+            case "Money" -> {
+                double parsed = MoneyFormatter.parseInput(inputBuffer);
+                if (parsed >= 0) SpooferConfig.spoofedBalance = parsed;
+            }
+            case "Days" -> SpooferConfig.spoofPlaytimeDays = inputBuffer.trim();
+            case "Hours" -> SpooferConfig.spoofPlaytimeHours = inputBuffer.trim();
+        }
+        ConfigManager.save();
+    }
+
+    @Override
+    public boolean mouseDragged(Click click, double dx, double dy) {
+        if (draggingPanel != null) {
+            draggingPanel.x = (int) (click.x() - dragOffsetX);
+            draggingPanel.y = (int) (click.y() - dragOffsetY);
+            return true;
+        }
+        return super.mouseDragged(click, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(Click click) {
+        draggingPanel = null;
+        return super.mouseReleased(click);
+    }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+        if (activeInput != null) {
+            int key = input.key();
+            if (key == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!inputBuffer.isEmpty()) inputBuffer = inputBuffer.substring(0, inputBuffer.length() - 1);
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_ENTER) {
+                commitInput();
+                activeInput = null;
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                activeInput = null;
+                return true;
+            }
+        }
+        return super.keyPressed(input);
+    }
+
+    @Override
+    public boolean charTyped(net.minecraft.client.input.CharInput input) {
+        if (activeInput != null) {
+            int cp = input.codepoint();
+            if (cp >= 32 && cp < 127) {
+                if (inputBuffer.length() < 32) inputBuffer += (char) cp;
+            }
+            return true;
+        }
+        return super.charTyped(input);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}
