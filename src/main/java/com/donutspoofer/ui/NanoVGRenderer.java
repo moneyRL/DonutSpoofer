@@ -3,6 +3,7 @@ package com.donutspoofer.ui;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
+import org.lwjgl.opengl.GL33;
 import org.lwjgl.system.MemoryUtil;
 
 import java.io.File;
@@ -22,7 +23,7 @@ import static org.lwjgl.opengl.GL30.*;
 public final class NanoVGRenderer {
     private NanoVGRenderer() {}
 
-    // Small red square in the top-left corner. Set to false once the menu works.
+    // Prints a few test lines to the game log. Set to false when everything works.
     private static final boolean DEBUG = true;
 
     private static long vg = -1L;
@@ -31,13 +32,13 @@ public final class NanoVGRenderer {
     private static String fMed = "sans";
     private static String fBold = "sans";
     private static int flushCount = 0;
+    private static int textCalls = 0;
 
-    // Drawing commands are saved here and played back at the end of the frame
     private static final List<Runnable> queue = new ArrayList<>();
     private static boolean recording = false;
     private static boolean executing = false;
 
-    private static int sProgram, sVao, sArrayBuf, sTex, sActiveTex, sFbo;
+    private static int sProgram, sVao, sArrayBuf, sTex, sActiveTex, sFbo, sSampler;
     private static boolean sBlend, sDepth, sCull, sScissor;
     private static int sCullMode;
     private static final int[] sViewport = new int[4];
@@ -57,7 +58,6 @@ public final class NanoVGRenderer {
     public static void ensureInit() {
         if (inited) return;
         vg = nvgCreate(NVG_ANTIALIAS);
-        log("nvgCreate handle=" + vg);
         if (vg == 0L || vg == -1L) throw new IllegalStateException("NanoVG failed to initialize");
         loadFonts();
         inited = true;
@@ -91,21 +91,14 @@ public final class NanoVGRenderer {
     public static String fontMed()  { return fMed; }
     public static String fontBold() { return fBold; }
 
-    // ---------------------------------------------------------------
-    // The screen calls beginFrame() ... draw calls ... endFrame().
-    // Nothing is drawn yet: the calls are saved. flush() draws them.
-    // ---------------------------------------------------------------
-
     public static void beginFrame() {
         ensureInit();
         queue.clear();
+        textCalls = 0;
         recording = true;
     }
 
     public static void endFrame() {
-        if (DEBUG) {
-            roundedRect(4f, 4f, 30f, 30f, 0f, 0xFFFF0000);
-        }
         recording = false;
     }
 
@@ -134,20 +127,20 @@ public final class NanoVGRenderer {
         sProgram = glGetInteger(GL_CURRENT_PROGRAM);
         sVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
         sArrayBuf = glGetInteger(GL_ARRAY_BUFFER_BINDING);
-        sTex = glGetInteger(GL_TEXTURE_BINDING_2D);
         sActiveTex = glGetInteger(GL_ACTIVE_TEXTURE);
+
+        // Look at texture slot 0, which NanoVG uses for its letter image
+        glActiveTexture(GL_TEXTURE0);
+        sTex = glGetInteger(GL_TEXTURE_BINDING_2D);
+        sSampler = glGetInteger(GL33.GL_SAMPLER_BINDING);
+        GL33.glBindSampler(0, 0);
+
         sBlend = glIsEnabled(GL_BLEND);
         sDepth = glIsEnabled(GL_DEPTH_TEST);
         sCull  = glIsEnabled(GL_CULL_FACE);
         sScissor = glIsEnabled(GL_SCISSOR_TEST);
         sCullMode = glGetInteger(GL_CULL_FACE_MODE);
 
-        if (DEBUG && flushCount < 3) {
-            log("flush " + flushCount + " previousFBO=" + sFbo + " commands=" + work.size()
-                    + " fb=" + fbW + "x" + fbH + " guiScale=" + scale);
-        }
-
-        // Draw straight onto the window itself
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, fbW, fbH);
         glDisable(GL_SCISSOR_TEST);
@@ -170,17 +163,25 @@ public final class NanoVGRenderer {
         nvgEndFrame(vg);
 
         if (DEBUG && flushCount < 3) {
-            log("flush " + flushCount + " done glError=" + glGetError());
+            log("flush " + flushCount + " commands=" + work.size()
+                    + " textCalls=" + textCalls
+                    + " fontIds=" + nvgFindFont(vg, fReg) + "/" + nvgFindFont(vg, fMed) + "/" + nvgFindFont(vg, fBold)
+                    + " testWidth=" + textWidth(fReg, 14f, "Test")
+                    + " oldSampler=" + sSampler
+                    + " glError=" + glGetError());
         }
         flushCount++;
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, sTex);
+        GL33.glBindSampler(0, sSampler);
+        glActiveTexture(sActiveTex);
 
         glBindFramebuffer(GL_FRAMEBUFFER, sFbo);
         glViewport(sViewport[0], sViewport[1], sViewport[2], sViewport[3]);
         glUseProgram(sProgram);
         glBindVertexArray(sVao);
         glBindBuffer(GL_ARRAY_BUFFER, sArrayBuf);
-        glActiveTexture(sActiveTex);
-        glBindTexture(GL_TEXTURE_2D, sTex);
         setCap(GL_BLEND, sBlend);
         setCap(GL_DEPTH_TEST, sDepth);
         setCap(GL_CULL_FACE, sCull);
@@ -238,6 +239,7 @@ public final class NanoVGRenderer {
     }
 
     public static void text(String font, float size, int argb, float x, float y, String str, int align) {
+        textCalls++;
         submit(() -> {
             nvgFontFace(vg, font);
             nvgFontSize(vg, size);
