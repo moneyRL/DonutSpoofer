@@ -13,7 +13,8 @@
     "LivingEntityEquipmentMixin",
     "PlayerEntityMixin",
     "PlayerInventoryMixin",
-    "ClientPlayerEntityElytraMixin"
+    "ClientPlayerEntityElytraMixin",
+    "WindowSwapMixin"
   ],
   "injectors": {
     "defaultRequire": 1
