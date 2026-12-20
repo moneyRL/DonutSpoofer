@@ -14,7 +14,11 @@
     "PlayerEntityMixin",
     "PlayerInventoryMixin",
     "ClientPlayerEntityElytraMixin",
-    "WindowSwapMixin"
+    "WindowSwapMixin",
+    "TitleScreenMixin",
+    "ConnectScreenMixin",
+    "ReceivingLevelScreenMixin",
+    "LevelLoadingScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
