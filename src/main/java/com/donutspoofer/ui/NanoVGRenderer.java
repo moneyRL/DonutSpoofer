@@ -20,11 +20,15 @@ import static org.lwjgl.opengl.GL30.*;
 public final class NanoVGRenderer {
     private NanoVGRenderer() {}
 
+    // Set to false later, once the menu draws correctly
+    private static final boolean DEBUG = true;
+
     private static long vg = -1L;
     private static boolean inited = false;
     private static String fReg = "sans";
     private static String fMed = "sans";
     private static String fBold = "sans";
+    private static int frameCount = 0;
 
     private static int sProgram, sVao, sArrayBuf, sTex, sActiveTex;
     private static boolean sBlend, sDepth, sCull, sScissor;
@@ -38,10 +42,16 @@ public final class NanoVGRenderer {
     public static final int ALIGN_CENTER = NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE;
     public static final int ALIGN_RIGHT  = NVG_ALIGN_RIGHT  | NVG_ALIGN_MIDDLE;
 
+    private static void log(String s) {
+        System.out.println("[Lumen] " + s);
+    }
+
     public static void ensureInit() {
         if (inited) return;
-        vg = nvgCreate(NVG_ANTIALIAS | NVG_STENCIL_STROKES);
-        if (vg == -1L) throw new IllegalStateException("NanoVG failed to initialize");
+        // No NVG_STENCIL_STROKES: Minecraft's framebuffer has no stencil buffer
+        vg = nvgCreate(NVG_ANTIALIAS);
+        log("nvgCreate handle=" + vg);
+        if (vg == 0L || vg == -1L) throw new IllegalStateException("NanoVG failed to initialize");
         loadFonts();
         inited = true;
     }
@@ -54,6 +64,10 @@ public final class NanoVGRenderer {
         if (nvgFindFont(vg, "lumen-reg")  != -1) fReg  = "lumen-reg";
         if (nvgFindFont(vg, "lumen-med")  != -1) fMed  = "lumen-med";  else fMed  = fReg;
         if (nvgFindFont(vg, "lumen-bold") != -1) fBold = "lumen-bold"; else fBold = fMed;
+
+        log("fonts reg=" + nvgFindFont(vg, "lumen-reg")
+                + " med=" + nvgFindFont(vg, "lumen-med")
+                + " bold=" + nvgFindFont(vg, "lumen-bold"));
     }
 
     private static void loadFont(String name, String... paths) {
@@ -92,23 +106,43 @@ public final class NanoVGRenderer {
         sScissor = glIsEnabled(GL_SCISSOR_TEST);
         sCullMode = glGetInteger(GL_CULL_FACE_MODE);
 
+        if (DEBUG && frameCount < 3) {
+            int[] vp = new int[4];
+            glGetIntegerv(GL_VIEWPORT, vp);
+            log("frame " + frameCount
+                    + " drawFBO=" + glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING)
+                    + " viewport=" + vp[0] + "," + vp[1] + "," + vp[2] + "," + vp[3]
+                    + " fb=" + fbW + "x" + fbH
+                    + " guiScale=" + scale
+                    + " glError=" + glGetError());
+        }
+
         glViewport(0, 0, fbW, fbH);
+        glDisable(GL_SCISSOR_TEST);
+        glColorMask(true, true, true, true);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDisable(GL_DEPTH_TEST);
-
         glEnable(GL_CULL_FACE);
         glCullFace(GL_BACK);
 
-        glClearStencil(0);
-        glClear(GL_STENCIL_BUFFER_BIT);
-
-        // IMPORTANT: pass framebuffer pixel dimensions, not scaled logical size
-        nvgBeginFrame(vg, fbW, fbH, scale);
+        // Logical size = framebuffer size divided by GUI scale, so panel
+        // coordinates match the mouse coordinates Minecraft gives us.
+        nvgBeginFrame(vg, fbW / scale, fbH / scale, scale);
     }
 
     public static void endFrame() {
+        if (DEBUG) {
+            // One big solid red square, drawn last so nothing can hide it
+            roundedRect(50f, 50f, 200f, 200f, 0f, 0xFFFF0000);
+        }
+
         nvgEndFrame(vg);
+
+        if (DEBUG && frameCount < 3) {
+            log("frame " + frameCount + " after endFrame glError=" + glGetError());
+        }
+        frameCount++;
 
         glUseProgram(sProgram);
         glBindVertexArray(sVao);
