@@ -7,10 +7,13 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.system.MemoryUtil;
 
 import java.io.File;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.lwjgl.nanovg.NanoVG.*;
 import static org.lwjgl.nanovg.NanoVGGL3.*;
@@ -23,8 +26,7 @@ import static org.lwjgl.opengl.GL30.*;
 public final class NanoVGRenderer {
     private NanoVGRenderer() {}
 
-    // Prints a few test lines to the game log. Set to false when everything works.
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
 
     private static long vg = -1L;
     private static boolean inited = false;
@@ -32,7 +34,8 @@ public final class NanoVGRenderer {
     private static String fMed = "sans";
     private static String fBold = "sans";
     private static int flushCount = 0;
-    private static int textCalls = 0;
+
+    private static final Map<String, Integer> images = new HashMap<>();
 
     private static final List<Runnable> queue = new ArrayList<>();
     private static boolean recording = false;
@@ -94,7 +97,6 @@ public final class NanoVGRenderer {
     public static void beginFrame() {
         ensureInit();
         queue.clear();
-        textCalls = 0;
         recording = true;
     }
 
@@ -129,7 +131,6 @@ public final class NanoVGRenderer {
         sArrayBuf = glGetInteger(GL_ARRAY_BUFFER_BINDING);
         sActiveTex = glGetInteger(GL_ACTIVE_TEXTURE);
 
-        // Look at texture slot 0, which NanoVG uses for its letter image
         glActiveTexture(GL_TEXTURE0);
         sTex = glGetInteger(GL_TEXTURE_BINDING_2D);
         sSampler = glGetInteger(GL33.GL_SAMPLER_BINDING);
@@ -163,12 +164,7 @@ public final class NanoVGRenderer {
         nvgEndFrame(vg);
 
         if (DEBUG && flushCount < 3) {
-            log("flush " + flushCount + " commands=" + work.size()
-                    + " textCalls=" + textCalls
-                    + " fontIds=" + nvgFindFont(vg, fReg) + "/" + nvgFindFont(vg, fMed) + "/" + nvgFindFont(vg, fBold)
-                    + " testWidth=" + textWidth(fReg, 14f, "Test")
-                    + " oldSampler=" + sSampler
-                    + " glError=" + glGetError());
+            log("flush " + flushCount + " commands=" + work.size() + " glError=" + glGetError());
         }
         flushCount++;
 
@@ -191,6 +187,77 @@ public final class NanoVGRenderer {
 
     private static void setCap(int cap, boolean on) {
         if (on) glEnable(cap); else glDisable(cap);
+    }
+
+    // ---------------------------------------------------------------
+    // Scaling: everything drawn between pushScale and popScale is scaled
+    // ---------------------------------------------------------------
+
+    public static void pushScale(float s) {
+        submit(() -> {
+            nvgSave(vg);
+            nvgScale(vg, s, s);
+        });
+    }
+
+    public static void popScale() {
+        submit(() -> nvgRestore(vg));
+    }
+
+    // ---------------------------------------------------------------
+    // Pictures (PNG files inside the mod jar, e.g. "/assets/donut-spoofer/textures/gui/x.png")
+    // ---------------------------------------------------------------
+
+    private static int imageId(String path) {
+        Integer cached = images.get(path);
+        if (cached != null) return cached;
+        int id = 0;
+        try (InputStream in = NanoVGRenderer.class.getResourceAsStream(path)) {
+            if (in == null) {
+                log("picture not found in jar: " + path);
+            } else {
+                byte[] bytes = in.readAllBytes();
+                ByteBuffer buf = MemoryUtil.memAlloc(bytes.length);
+                buf.put(bytes).flip();
+                id = nvgCreateImageMem(vg, 0, buf);
+                MemoryUtil.memFree(buf);
+                if (id <= 0) log("picture could not be decoded: " + path);
+            }
+        } catch (Exception e) {
+            log("picture load failed: " + e);
+        }
+        images.put(path, id);
+        return id;
+    }
+
+    public static void drawImage(String path, float x, float y, float w, float h, float alpha) {
+        submit(() -> {
+            int id = imageId(path);
+            if (id <= 0) return;
+            nvgImagePattern(vg, x, y, w, h, 0f, id, alpha, paint);
+            nvgBeginPath(vg);
+            nvgRect(vg, x, y, w, h);
+            nvgFillPaint(vg, paint);
+            nvgFill(vg);
+        });
+    }
+
+    // ---------------------------------------------------------------
+    // Shapes and text
+    // ---------------------------------------------------------------
+
+    public static void arc(float cx, float cy, float radius, float startRad, float endRad,
+                           float thickness, int argb) {
+        submit(() -> {
+            nvgBeginPath(vg);
+            nvgArc(vg, cx, cy, radius, startRad, endRad, NVG_CW);
+            setColor(argb, c1);
+            nvgStrokeColor(vg, c1);
+            nvgStrokeWidth(vg, thickness);
+            nvgLineCap(vg, NVG_ROUND);
+            nvgStroke(vg);
+            nvgLineCap(vg, NVG_BUTT);
+        });
     }
 
     public static void roundedRect(float x, float y, float w, float h, float radius, int argb) {
@@ -239,7 +306,6 @@ public final class NanoVGRenderer {
     }
 
     public static void text(String font, float size, int argb, float x, float y, String str, int align) {
-        textCalls++;
         submit(() -> {
             nvgFontFace(vg, font);
             nvgFontSize(vg, size);
