@@ -28,6 +28,7 @@ public final class NanoVGRenderer {
 
     private static int sProgram, sVao, sArrayBuf, sTex, sActiveTex;
     private static boolean sBlend, sDepth, sCull, sScissor;
+    private static int sCullMode;
 
     private static final NVGColor c1 = NVGColor.create();
     private static final NVGColor c2 = NVGColor.create();
@@ -89,12 +90,20 @@ public final class NanoVGRenderer {
         sDepth = glIsEnabled(GL_DEPTH_TEST);
         sCull  = glIsEnabled(GL_CULL_FACE);
         sScissor = glIsEnabled(GL_SCISSOR_TEST);
+        sCullMode = glGetInteger(GL_CULL_FACE_MODE);
 
         glViewport(0, 0, fbW, fbH);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDisable(GL_DEPTH_TEST);
-        glDisable(GL_CULL_FACE);
+
+        // NanoVG REQUIRES cull face ON with GL_BACK
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_BACK);
+
+        // Clear stencil buffer required for NanoVG paths
+        glClearStencil(0);
+        glClear(GL_STENCIL_BUFFER_BIT);
 
         nvgBeginFrame(vg, fbW / scale, fbH / scale, scale);
     }
@@ -111,6 +120,7 @@ public final class NanoVGRenderer {
         setCap(GL_DEPTH_TEST, sDepth);
         setCap(GL_CULL_FACE, sCull);
         setCap(GL_SCISSOR_TEST, sScissor);
+        glCullFace(sCullMode);
     }
 
     private static void setCap(int cap, boolean on) {
