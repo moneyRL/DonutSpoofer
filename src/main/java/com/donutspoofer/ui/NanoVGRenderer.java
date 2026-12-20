@@ -97,15 +97,14 @@ public final class NanoVGRenderer {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDisable(GL_DEPTH_TEST);
 
-        // NanoVG REQUIRES cull face ON with GL_BACK
         glEnable(GL_CULL_FACE);
         glCullFace(GL_BACK);
 
-        // Clear stencil buffer required for NanoVG paths
         glClearStencil(0);
         glClear(GL_STENCIL_BUFFER_BIT);
 
-        nvgBeginFrame(vg, fbW / scale, fbH / scale, scale);
+        // IMPORTANT: pass framebuffer pixel dimensions, not scaled logical size
+        nvgBeginFrame(vg, fbW, fbH, scale);
     }
 
     public static void endFrame() {
