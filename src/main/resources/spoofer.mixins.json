@@ -17,7 +17,6 @@
     "WindowSwapMixin",
     "TitleScreenMixin",
     "ConnectScreenMixin",
-    "ReceivingLevelScreenMixin",
     "LevelLoadingScreenMixin"
   ],
   "injectors": {
