@@ -10,7 +10,9 @@
     "ItemStackMixin",
     "PlayerEntityRendererMixin",
     "ClientCommonNetworkHandlerMixin",
-    "LivingEntityEquipmentMixin"
+    "LivingEntityEquipmentMixin",
+    "PlayerEntityMixin",
+    "PlayerInventoryMixin"
   ],
   "injectors": {
     "defaultRequire": 1
