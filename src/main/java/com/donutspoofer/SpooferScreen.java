@@ -46,7 +46,10 @@ public class SpooferScreen extends Screen {
         }
     }
 
+    // Menu space = real screen position divided by the menu scale
     private final List<Region> regions = new ArrayList<>();
+    // Real screen space (used for the HUD you are moving)
+    private Region hudRegion = null;
 
     private Panel[] panels;
     private String expandedModule = null;
@@ -57,7 +60,8 @@ public class SpooferScreen extends Screen {
     private int dragOffsetX, dragOffsetY;
     private HudElement draggingHud;
     private int hudDragOffX, hudDragOffY;
-    private double clickX, clickY;
+    private double clickX, clickY;       // menu space
+    private double rawClickX, rawClickY; // real screen space
 
     private static final int COL_BG           = 0xEB14161B;
     private static final int COL_HEADER       = 0xFA0F1115;
@@ -106,9 +110,34 @@ public class SpooferScreen extends Screen {
         return p;
     }
 
+    private void layoutPanels() {
+        if (panels == null) return;
+        for (int i = 0; i < panels.length; i++) {
+            panels[i].x = 12 + i * 148;
+            panels[i].y = 30;
+        }
+    }
+
     // ---------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------
+
+    private float ui() {
+        float s = UiConfig.getHud("menu").scale;
+        if (s < 0.6f) s = 0.6f;
+        if (s > 2.0f) s = 2.0f;
+        return s;
+    }
+
+    private void adjustMenuScale(float delta) {
+        UiConfig.HudState st = UiConfig.getHud("menu");
+        float s = ui() + delta;
+        if (s < 0.6f) s = 0.6f;
+        if (s > 2.0f) s = 2.0f;
+        st.scale = Math.round(s * 10f) / 10f;
+        UiConfig.save();
+        layoutPanels();
+    }
 
     private int accent() {
         int i = SpooferConfig.theme;
@@ -190,7 +219,7 @@ public class SpooferScreen extends Screen {
             case "Watermark":
             case "Coords": return 52;
             case "Theme": return 100;
-            case "Settings": return 54;
+            case "Settings": return 78;
             default: return 0;
         }
     }
@@ -205,8 +234,8 @@ public class SpooferScreen extends Screen {
 
     private void startHudDrag(HudElement e) {
         draggingHud = e;
-        hudDragOffX = (int) (clickX - e.x);
-        hudDragOffY = (int) (clickY - e.y);
+        hudDragOffX = (int) (rawClickX - e.x);
+        hudDragOffY = (int) (rawClickY - e.y);
     }
 
     private void adjustScale(HudElement e, float delta) {
@@ -225,26 +254,34 @@ public class SpooferScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         regions.clear();
+        hudRegion = null;
+
+        final float s = ui();
+        final int mx = (int) (mouseX / s);
+        final int my = (int) (mouseY / s);
+
         NanoVGRenderer.beginFrame();
         try {
             NanoVGRenderer.roundedRect(0, 0, this.width, this.height, 0f, 0xAA000000);
 
-            // Outline + drag area for the HUD whose settings are open
+            // Outline + drag area for the HUD whose settings are open (real screen space)
             final HudElement target = expandedHud();
             if (target != null && target.w > 0) {
-                regions.add(new Region(target.x, target.y, target.w, target.h, b -> {
+                hudRegion = new Region(target.x, target.y, target.w, target.h, b -> {
                     if (b == 0 && target.visible) startHudDrag(target);
-                }));
+                });
                 NanoVGRenderer.border(target.x - 1, target.y - 1, target.w + 2, target.h + 2,
                         3f, 1.5f, accent());
             }
-
-            for (Panel p : panels) renderPanel(p, mouseX, mouseY);
 
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 9, 0x80FFFFFF,
                     10, this.height - 12,
                     "Lumen Client   |   Left-click: on/off   |   Right-click: settings",
                     NanoVGRenderer.ALIGN_LEFT);
+
+            NanoVGRenderer.pushScale(s);
+            for (Panel p : panels) renderPanel(p, mx, my);
+            NanoVGRenderer.popScale();
         } finally {
             NanoVGRenderer.endFrame();
         }
@@ -305,7 +342,6 @@ public class SpooferScreen extends Screen {
 
         if (m.toggleable) {
             drawPill(p.x + p.width - 26, rowY + 6, on);
-            // three small dots = "has settings (right-click)"
             float dx = p.x + p.width - 38;
             for (int i = 0; i < 3; i++) {
                 NanoVGRenderer.roundedRect(dx + i * 3.5f, rowY + 10.5f, 1.5f, 1.5f, 0.75f, 0x80FFFFFF);
@@ -408,6 +444,7 @@ public class SpooferScreen extends Screen {
             }
 
         } else if ("Settings".equals(m.name)) {
+            // Row 1: sound
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
                     sx + 6, y + 11, "Sound effects", NanoVGRenderer.ALIGN_LEFT);
             drawPill(sx + sw - 26, y + 6, SpooferConfig.soundEnabled);
@@ -418,6 +455,22 @@ public class SpooferScreen extends Screen {
                 }
             }));
             y += 24;
+
+            // Row 2: menu scale
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Menu scale", NanoVGRenderer.ALIGN_LEFT);
+            float mPlusX = sx + sw - 24;
+            float mMinusX = mPlusX - 64;
+            drawButton(mMinusX, y + 3, 18, 18, "-", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my,
+                    b -> { if (b == 0) adjustMenuScale(-0.1f); });
+            NanoVGRenderer.text(NanoVGRenderer.fontMed(), 10, COL_TEXT,
+                    mPlusX - 23, y + 12, String.format(Locale.ROOT, "%.1fx", ui()),
+                    NanoVGRenderer.ALIGN_CENTER);
+            drawButton(mPlusX, y + 3, 18, 18, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my,
+                    b -> { if (b == 0) adjustMenuScale(0.1f); });
+            y += 24;
+
+            // Row 3: reset HUDs
             drawButton(sx + 6, y, sw - 12, 20, "Reset HUD positions",
                     0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
                         if (b == 0) {
@@ -495,9 +548,11 @@ public class SpooferScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        double mx = click.x(), my = click.y();
+        double rawX = click.x(), rawY = click.y();
         int btn = click.button();
-        System.out.println("[Lumen] click button=" + btn + " at " + (int) mx + "," + (int) my
+        float s = ui();
+        double mx = rawX / s, my = rawY / s;
+        System.out.println("[Lumen] click button=" + btn + " at " + (int) rawX + "," + (int) rawY
                 + " regions=" + regions.size());
 
         if (activeInput != null) {
@@ -507,6 +562,8 @@ public class SpooferScreen extends Screen {
 
         clickX = mx;
         clickY = my;
+        rawClickX = rawX;
+        rawClickY = rawY;
 
         for (int i = regions.size() - 1; i >= 0; i--) {
             Region r = regions.get(i);
@@ -515,14 +572,19 @@ public class SpooferScreen extends Screen {
                 return true;
             }
         }
+        if (hudRegion != null && hudRegion.contains(rawX, rawY)) {
+            hudRegion.action.accept(btn);
+            return true;
+        }
         return super.mouseClicked(click, doubled);
     }
 
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
         if (draggingPanel != null) {
-            draggingPanel.x = (int) (click.x() - dragOffsetX);
-            draggingPanel.y = (int) (click.y() - dragOffsetY);
+            float s = ui();
+            draggingPanel.x = (int) (click.x() / s - dragOffsetX);
+            draggingPanel.y = (int) (click.y() / s - dragOffsetY);
             return true;
         }
         if (draggingHud != null) {
