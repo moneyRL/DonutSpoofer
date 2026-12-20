@@ -8,6 +8,8 @@ import org.lwjgl.system.MemoryUtil;
 import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.lwjgl.nanovg.NanoVG.*;
 import static org.lwjgl.nanovg.NanoVGGL3.*;
@@ -20,7 +22,7 @@ import static org.lwjgl.opengl.GL30.*;
 public final class NanoVGRenderer {
     private NanoVGRenderer() {}
 
-    // Set to false later, once the menu draws correctly
+    // Small red square in the top-left corner. Set to false once the menu works.
     private static final boolean DEBUG = true;
 
     private static long vg = -1L;
@@ -28,11 +30,17 @@ public final class NanoVGRenderer {
     private static String fReg = "sans";
     private static String fMed = "sans";
     private static String fBold = "sans";
-    private static int frameCount = 0;
+    private static int flushCount = 0;
 
-    private static int sProgram, sVao, sArrayBuf, sTex, sActiveTex;
+    // Drawing commands are saved here and played back at the end of the frame
+    private static final List<Runnable> queue = new ArrayList<>();
+    private static boolean recording = false;
+    private static boolean executing = false;
+
+    private static int sProgram, sVao, sArrayBuf, sTex, sActiveTex, sFbo;
     private static boolean sBlend, sDepth, sCull, sScissor;
     private static int sCullMode;
+    private static final int[] sViewport = new int[4];
 
     private static final NVGColor c1 = NVGColor.create();
     private static final NVGColor c2 = NVGColor.create();
@@ -48,7 +56,6 @@ public final class NanoVGRenderer {
 
     public static void ensureInit() {
         if (inited) return;
-        // No NVG_STENCIL_STROKES: Minecraft's framebuffer has no stencil buffer
         vg = nvgCreate(NVG_ANTIALIAS);
         log("nvgCreate handle=" + vg);
         if (vg == 0L || vg == -1L) throw new IllegalStateException("NanoVG failed to initialize");
@@ -64,10 +71,6 @@ public final class NanoVGRenderer {
         if (nvgFindFont(vg, "lumen-reg")  != -1) fReg  = "lumen-reg";
         if (nvgFindFont(vg, "lumen-med")  != -1) fMed  = "lumen-med";  else fMed  = fReg;
         if (nvgFindFont(vg, "lumen-bold") != -1) fBold = "lumen-bold"; else fBold = fMed;
-
-        log("fonts reg=" + nvgFindFont(vg, "lumen-reg")
-                + " med=" + nvgFindFont(vg, "lumen-med")
-                + " bold=" + nvgFindFont(vg, "lumen-bold"));
     }
 
     private static void loadFont(String name, String... paths) {
@@ -88,13 +91,46 @@ public final class NanoVGRenderer {
     public static String fontMed()  { return fMed; }
     public static String fontBold() { return fBold; }
 
+    // ---------------------------------------------------------------
+    // The screen calls beginFrame() ... draw calls ... endFrame().
+    // Nothing is drawn yet: the calls are saved. flush() draws them.
+    // ---------------------------------------------------------------
+
     public static void beginFrame() {
         ensureInit();
+        queue.clear();
+        recording = true;
+    }
+
+    public static void endFrame() {
+        if (DEBUG) {
+            roundedRect(4f, 4f, 30f, 30f, 0f, 0xFFFF0000);
+        }
+        recording = false;
+    }
+
+    private static void submit(Runnable r) {
+        if (executing) {
+            r.run();
+        } else if (recording) {
+            queue.add(r);
+        }
+    }
+
+    // Called by WindowSwapMixin right before the frame is shown on screen
+    public static void flush() {
+        if (queue.isEmpty() || !inited) return;
+
+        List<Runnable> work = new ArrayList<>(queue);
+        queue.clear();
+
         MinecraftClient mc = MinecraftClient.getInstance();
         int fbW = mc.getWindow().getFramebufferWidth();
         int fbH = mc.getWindow().getFramebufferHeight();
         float scale = (float) mc.getWindow().getScaleFactor();
 
+        sFbo = glGetInteger(GL_FRAMEBUFFER_BINDING);
+        glGetIntegerv(GL_VIEWPORT, sViewport);
         sProgram = glGetInteger(GL_CURRENT_PROGRAM);
         sVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
         sArrayBuf = glGetInteger(GL_ARRAY_BUFFER_BINDING);
@@ -106,17 +142,13 @@ public final class NanoVGRenderer {
         sScissor = glIsEnabled(GL_SCISSOR_TEST);
         sCullMode = glGetInteger(GL_CULL_FACE_MODE);
 
-        if (DEBUG && frameCount < 3) {
-            int[] vp = new int[4];
-            glGetIntegerv(GL_VIEWPORT, vp);
-            log("frame " + frameCount
-                    + " drawFBO=" + glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING)
-                    + " viewport=" + vp[0] + "," + vp[1] + "," + vp[2] + "," + vp[3]
-                    + " fb=" + fbW + "x" + fbH
-                    + " guiScale=" + scale
-                    + " glError=" + glGetError());
+        if (DEBUG && flushCount < 3) {
+            log("flush " + flushCount + " previousFBO=" + sFbo + " commands=" + work.size()
+                    + " fb=" + fbW + "x" + fbH + " guiScale=" + scale);
         }
 
+        // Draw straight onto the window itself
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, fbW, fbH);
         glDisable(GL_SCISSOR_TEST);
         glColorMask(true, true, true, true);
@@ -125,25 +157,25 @@ public final class NanoVGRenderer {
         glDisable(GL_DEPTH_TEST);
         glEnable(GL_CULL_FACE);
         glCullFace(GL_BACK);
+        glClearStencil(0);
+        glClear(GL_STENCIL_BUFFER_BIT);
 
-        // Logical size = framebuffer size divided by GUI scale, so panel
-        // coordinates match the mouse coordinates Minecraft gives us.
         nvgBeginFrame(vg, fbW / scale, fbH / scale, scale);
-    }
-
-    public static void endFrame() {
-        if (DEBUG) {
-            // One big solid red square, drawn last so nothing can hide it
-            roundedRect(50f, 50f, 200f, 200f, 0f, 0xFFFF0000);
+        executing = true;
+        try {
+            for (Runnable r : work) r.run();
+        } finally {
+            executing = false;
         }
-
         nvgEndFrame(vg);
 
-        if (DEBUG && frameCount < 3) {
-            log("frame " + frameCount + " after endFrame glError=" + glGetError());
+        if (DEBUG && flushCount < 3) {
+            log("flush " + flushCount + " done glError=" + glGetError());
         }
-        frameCount++;
+        flushCount++;
 
+        glBindFramebuffer(GL_FRAMEBUFFER, sFbo);
+        glViewport(sViewport[0], sViewport[1], sViewport[2], sViewport[3]);
         glUseProgram(sProgram);
         glBindVertexArray(sVao);
         glBindBuffer(GL_ARRAY_BUFFER, sArrayBuf);
@@ -161,63 +193,74 @@ public final class NanoVGRenderer {
     }
 
     public static void roundedRect(float x, float y, float w, float h, float radius, int argb) {
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, x, y, w, h, radius);
-        setColor(argb, c1);
-        nvgFillColor(vg, c1);
-        nvgFill(vg);
+        submit(() -> {
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, x, y, w, h, radius);
+            setColor(argb, c1);
+            nvgFillColor(vg, c1);
+            nvgFill(vg);
+        });
     }
 
     public static void gradientRect(float x, float y, float w, float h, float radius, int top, int bot) {
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, x, y, w, h, radius);
-        setColor(top, c1);
-        setColor(bot, c2);
-        nvgLinearGradient(vg, x, y, x, y + h, c1, c2, paint);
-        nvgFillPaint(vg, paint);
-        nvgFill(vg);
+        submit(() -> {
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, x, y, w, h, radius);
+            setColor(top, c1);
+            setColor(bot, c2);
+            nvgLinearGradient(vg, x, y, x, y + h, c1, c2, paint);
+            nvgFillPaint(vg, paint);
+            nvgFill(vg);
+        });
     }
 
     public static void border(float x, float y, float w, float h, float radius, float thickness, int argb) {
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, x + thickness * 0.5f, y + thickness * 0.5f, w - thickness, h - thickness, radius);
-        setColor(argb, c1);
-        nvgStrokeColor(vg, c1);
-        nvgStrokeWidth(vg, thickness);
-        nvgStroke(vg);
+        submit(() -> {
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, x + thickness * 0.5f, y + thickness * 0.5f, w - thickness, h - thickness, radius);
+            setColor(argb, c1);
+            nvgStrokeColor(vg, c1);
+            nvgStrokeWidth(vg, thickness);
+            nvgStroke(vg);
+        });
     }
 
     public static void shadow(float x, float y, float w, float h, float radius, float blur, int argb) {
-        nvgBeginPath(vg);
-        nvgRect(vg, x - blur, y - blur, w + blur * 2f, h + blur * 2f);
-        setColor(argb, c1);
-        setColor(0x00000000, c2);
-        nvgBoxGradient(vg, x, y, w, h, radius, blur, c1, c2, paint);
-        nvgFillPaint(vg, paint);
-        nvgFill(vg);
+        submit(() -> {
+            nvgBeginPath(vg);
+            nvgRect(vg, x - blur, y - blur, w + blur * 2f, h + blur * 2f);
+            setColor(argb, c1);
+            setColor(0x00000000, c2);
+            nvgBoxGradient(vg, x, y, w, h, radius, blur, c1, c2, paint);
+            nvgFillPaint(vg, paint);
+            nvgFill(vg);
+        });
     }
 
     public static void text(String font, float size, int argb, float x, float y, String str, int align) {
-        nvgFontFace(vg, font);
-        nvgFontSize(vg, size);
-        setColor(argb, c1);
-        nvgFillColor(vg, c1);
-        nvgTextAlign(vg, align);
-        nvgText(vg, x, y, str);
+        submit(() -> {
+            nvgFontFace(vg, font);
+            nvgFontSize(vg, size);
+            setColor(argb, c1);
+            nvgFillColor(vg, c1);
+            nvgTextAlign(vg, align);
+            nvgText(vg, x, y, str);
+        });
     }
 
     public static float textWidth(String font, float size, String str) {
+        ensureInit();
         nvgFontFace(vg, font);
         nvgFontSize(vg, size);
         return nvgTextBounds(vg, 0, 0, str, (float[]) null);
     }
 
     public static void pushScissor(float x, float y, float w, float h) {
-        nvgScissor(vg, x, y, w, h);
+        submit(() -> nvgScissor(vg, x, y, w, h));
     }
 
     public static void popScissor() {
-        nvgResetScissor(vg);
+        submit(() -> nvgResetScissor(vg));
     }
 
     private static void setColor(int argb, NVGColor out) {
