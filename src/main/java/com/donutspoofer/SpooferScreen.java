@@ -13,33 +13,26 @@ import net.minecraft.text.TextColor;
 
 public class SpooferScreen extends Screen {
 
-    private static final String[] THEME_NAMES = {
-            "Amethyst Bloom", "Azure Drift", "Crimson Pulse",
-            "Emberfall", "Winterglass", "Rift Gold", "Prism"
-    };
-    private static final int[][] THEMES = {
-            {0xF2100E18, 0xF2181425, 0xFF221D34, 0xFFB388FF, 0x338B5CF6, 0xFFF5EEFF, 0xFFA79BB8},
-            {0xF208111C, 0xF20E1926, 0xFF132436, 0xFF38BDF8, 0x3314B8E0, 0xFFE0F2FE, 0xFF7DA2BF},
-            {0xF2140A0D, 0xF21E1014, 0xFF2B161C, 0xFFFF6B81, 0x33E11D48, 0xFFFFF1F2, 0xFFB88A92},
-            {0xF2130F0A, 0xF21D1610, 0xFF2A2015, 0xFFFBBF24, 0x33D97706, 0xFFFFF7ED, 0xFFB89F7D},
-            {0xF20B1116, 0xF2111A22, 0xFF192630, 0xFFBAE6FD, 0x330EA5E9, 0xFFF0F9FF, 0xFF8CA6B8},
-            {0xF2121010, 0xF21B1717, 0xFF261F1F, 0xFFF5C26B, 0x33D99A2B, 0xFFFFF8EB, 0xFFB5A38C},
-            {0xF2100B18, 0xF2191228, 0xFF241938, 0xFFE879F9, 0x33C026D3, 0xFFFDF4FF, 0xFFB59EC9}
-    };
-
     private static final String[][] PANELS = {
             {"Visual", "Spoofer", "Fake Elytra", "Fullbright", "Custom Glint"},
             {"Donut", "Fake /bal", "Fake /pay"},
             {"Client", "Settings", "Theme"}
     };
 
+    private final int[] panelX = {20, 180, 340};
+    private final int[] panelY = {20, 20, 20};
+    private static final int PANEL_W = 150;
+    private static final int HEADER_H = 20;
+    private static final int ROW_H = 20;
+
+    private int draggingPanel = -1;
+    private double dragOffsetX, dragOffsetY;
+
     private String selectedModule = "Spoofer";
-    private String hoveredModule = null;
     private String statusText = "Lumen Client ready.";
     private int statusTimer = 160;
 
-    private TextFieldWidget searchInput;
-    private TextFieldWidget nameInput, moneyInput, daysInput, hoursInput;
+    private TextFieldWidget searchInput, nameInput, moneyInput, daysInput, hoursInput;
     private ButtonWidget applyButton;
 
     public SpooferScreen() {
@@ -82,16 +75,8 @@ public class SpooferScreen extends Screen {
     }
 
     private void updateWidgetLayout() {
-        int ox = 20, oy = 20;
-        // Search panel at right
-        searchInput.setPosition(this.width - 150, oy + 18);
-        searchInput.setWidth(120);
-        searchInput.visible = true;
-        searchInput.setEditable(true);
-
+        int rx = this.width - 270, ry = 120;
         boolean showScore = "Spoofer".equals(selectedModule);
-        int rx = this.width - 270;
-        int ry = 120;
 
         nameInput.setPosition(rx + 68, ry + 20); nameInput.setWidth(160);
         moneyInput.setPosition(rx + 68, ry + 44); moneyInput.setWidth(160);
@@ -143,14 +128,14 @@ public class SpooferScreen extends Screen {
     }
 
     private boolean isModuleEnabled(String module) {
-        switch (module) {
-            case "Spoofer": return SpooferConfig.enabled;
-            case "Fake Elytra": return SpooferConfig.fakeElytra;
-            case "Fullbright": return SpooferConfig.soundEnabled; // placeholder
-            case "Custom Glint": return false; // placeholder
-            case "Settings": return SpooferConfig.soundEnabled;
-            default: return true;
-        }
+        return switch (module) {
+            case "Spoofer" -> SpooferConfig.enabled;
+            case "Fake Elytra" -> SpooferConfig.fakeElytra;
+            case "Fullbright" -> SpooferConfig.soundEnabled; // placeholder
+            case "Custom Glint" -> false;
+            case "Settings" -> SpooferConfig.soundEnabled;
+            default -> true;
+        };
     }
 
     private void toggleModule(String module) {
@@ -167,12 +152,8 @@ public class SpooferScreen extends Screen {
                 SpooferConfig.soundEnabled = !SpooferConfig.soundEnabled;
                 setStatus("Audio " + (SpooferConfig.soundEnabled ? "ON" : "OFF"));
                 break;
-            case "Fullbright":
-            case "Custom Glint":
-                setStatus(module + " is cosmetic placeholder.");
-                break;
             default:
-                setStatus(module + " active.");
+                setStatus(module + " toggled.");
                 break;
         }
         ConfigManager.save();
@@ -184,49 +165,43 @@ public class SpooferScreen extends Screen {
         double mx = click.x(), my = click.y();
         if (click.button() != 0) return super.mouseClicked(click, doubled);
 
-        int panelX = 20, panelY = 20, panelW = 150;
-
-        // Search panel box click handled by widget; if click on panel background ignore
-        if (mx >= this.width - 155 && mx <= this.width - 20 && my >= 20 && my <= 50) {
-            return super.mouseClicked(click, doubled);
-        }
-
+        // Check panel headers for drag start
         for (int p = 0; p < PANELS.length; p++) {
-            String[] panel = PANELS[p];
-            int y = panelY;
-            // header
-            if (mx >= panelX && mx <= panelX + panelW && my >= y && my <= y + 20) {
+            int x = panelX[p], y = panelY[p];
+            if (mx >= x && mx <= x + PANEL_W && my >= y && my <= y + HEADER_H) {
+                draggingPanel = p;
+                dragOffsetX = mx - x;
+                dragOffsetY = my - y;
                 return true;
             }
-            y += 22;
+        }
+
+        // Module rows
+        for (int p = 0; p < PANELS.length; p++) {
+            String[] panel = PANELS[p];
+            int x = panelX[p], y = panelY[p] + HEADER_H;
             for (int m = 1; m < panel.length; m++) {
                 String mod = panel[m];
-                if (mx >= panelX + 4 && mx <= panelX + panelW - 4 && my >= y && my <= y + 18) {
+                if (mx >= x + 4 && mx <= x + PANEL_W - 4 && my >= y && my <= y + ROW_H - 2) {
                     selectedModule = mod;
                     playClick(1.15f);
-                    // if click on right side toggle indicator area, toggle
-                    if (mx >= panelX + panelW - 24) {
+                    if (mx >= x + PANEL_W - 20) {
                         toggleModule(mod);
                     }
                     updateWidgetLayout();
                     return true;
                 }
-                y += 20;
+                y += ROW_H;
             }
-            panelX += panelW + 10;
-            if (panelX > this.width - 340) break;
         }
 
-        // Right settings card interactions
-        int rx = this.width - 270, ry = 120;
+        // Theme buttons
         if ("Theme".equals(selectedModule)) {
-            // Theme selection buttons in right card
+            int rx = this.width - 270, ry = 120;
             int startY = ry + 24;
             for (int i = 0; i < THEME_NAMES.length; i++) {
-                int col = i % 2;
-                int row = i / 2;
-                int bx = rx + 14 + col * 120;
-                int by = startY + row * 24;
+                int col = i % 2, row = i / 2;
+                int bx = rx + 14 + col * 120, by = startY + row * 24;
                 if (mx >= bx && mx <= bx + 110 && my >= by && my <= by + 20) {
                     SpooferConfig.theme = i;
                     ConfigManager.save();
@@ -238,6 +213,22 @@ public class SpooferScreen extends Screen {
         }
 
         return super.mouseClicked(click, doubled);
+    }
+
+    @Override
+    public boolean mouseDragged(Click click, double deltaX, double deltaY) {
+        if (draggingPanel >= 0) {
+            panelX[draggingPanel] = (int) Math.max(0, Math.min(this.width - PANEL_W, click.x() - dragOffsetX));
+            panelY[draggingPanel] = (int) Math.max(0, Math.min(this.height - 100, click.y() - dragOffsetY));
+            return true;
+        }
+        return super.mouseDragged(click, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(Click click) {
+        draggingPanel = -1;
+        return super.mouseReleased(click);
     }
 
     @Override
@@ -253,90 +244,45 @@ public class SpooferScreen extends Screen {
 
         int[] t = th();
 
-        // dim backdrop like Anubis
-        ctx.fill(0, 0, this.width, this.height, 0x99000000);
-
-        hoveredModule = null;
-
-        // Draw horizontal panels
-        int panelX = 20, panelY = 20, panelW = 150;
+        // Panels
         for (int p = 0; p < PANELS.length; p++) {
             String[] panel = PANELS[p];
-            int rowCount = panel.length - 1;
-            int panelH = 24 + rowCount * 20 + 6;
+            int x = panelX[p], y = panelY[p];
+            int panelH = HEADER_H + (panel.length - 1) * ROW_H + 6;
 
-            // Panel background
-            ctx.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xF214141A);
-            ctx.fill(panelX, panelY, panelX + panelW, panelY + 1, 0xFF2A2A35);
-            ctx.fill(panelX, panelY + panelH - 1, panelX + panelW, panelY + panelH, 0xFF2A2A35);
-            ctx.fill(panelX, panelY, panelX + 1, panelY + panelH, 0xFF2A2A35);
-            ctx.fill(panelX + panelW - 1, panelY, panelX + panelW, panelY + panelH, 0xFF2A2A35);
+            ctx.fill(x, y, x + PANEL_W, y + panelH, 0xF214141A);
+            ctx.fill(x, y, x + PANEL_W, y + 1, 0xFF2A2A35);
+            ctx.fill(x, y + panelH - 1, x + PANEL_W, y + panelH, 0xFF2A2A35);
+            ctx.fill(x, y, x + 1, y + panelH, 0xFF2A2A35);
+            ctx.fill(x + PANEL_W - 1, y, x + PANEL_W, y + panelH, 0xFF2A2A35);
 
-            // Header
-            drawText(ctx, panel[0], panelX + 8, panelY + 6, 0xFFD4D4DC);
-            drawText(ctx, "v", panelX + panelW - 14, panelY + 6, 0xFF9CA3AF);
+            // Header (draggable)
+            drawText(ctx, panel[0], x + 8, y + 6, 0xFFD4D4DC);
+            drawText(ctx, "⋮⋮", x + PANEL_W - 16, y + 6, 0xFF6B7280);
 
-            // Modules
-            int y = panelY + 24;
+            int rowY = y + HEADER_H;
             for (int m = 1; m < panel.length; m++) {
                 String mod = panel[m];
-                boolean hovered = mouseX >= panelX + 4 && mouseX <= panelX + panelW - 4
-                        && mouseY >= y && mouseY <= y + 18;
+                boolean hovered = mouseX >= x + 4 && mouseX <= x + PANEL_W - 4
+                        && mouseY >= rowY && mouseY <= rowY + ROW_H - 2;
                 boolean selected = mod.equals(selectedModule);
-                if (hovered) hoveredModule = mod;
+                boolean enabled = isModuleEnabled(mod);
 
                 if (selected) {
-                    ctx.fill(panelX + 4, y, panelX + panelW - 4, y + 18, t[3]);
-                    drawText(ctx, mod, panelX + 10, y + 5, 0xFF101014);
+                    ctx.fill(x + 4, rowY, x + PANEL_W - 4, rowY + ROW_H - 2, t[3]);
+                    drawText(ctx, mod, x + 10, rowY + 5, 0xFF101014);
                 } else if (hovered) {
-                    ctx.fill(panelX + 4, y, panelX + panelW - 4, y + 18, 0x332563EB);
-                    drawText(ctx, mod, panelX + 10, y + 5, t[5]);
+                    ctx.fill(x + 4, rowY, x + PANEL_W - 4, rowY + ROW_H - 2, 0x332563EB);
+                    drawText(ctx, mod, x + 10, rowY + 5, t[5]);
                 } else {
-                    drawText(ctx, mod, panelX + 10, y + 5, 0xFFD4D4DC);
+                    drawText(ctx, mod, x + 10, rowY + 5, enabled ? t[5] : 0xFF6B7280);
                 }
 
-                // Enabled dot
-                if (isModuleEnabled(mod)) {
-                    ctx.fill(panelX + panelW - 14, y + 7, panelX + panelW - 10, y + 11, t[3]);
-                }
-                y += 20;
-            }
+                // ON / OFF indicator dot
+                int dotColor = enabled ? 0xFF22C55E : 0xFFEF4444;
+                ctx.fill(x + PANEL_W - 14, rowY + 7, x + PANEL_W - 10, rowY + 11, dotColor);
 
-            panelX += panelW + 10;
-            if (panelX > this.width - 340) break;
-        }
-
-        // Search panel
-        int sx = this.width - 155, sy = 20, sw = 135, sh = 42;
-        ctx.fill(sx, sy, sx + sw, sy + sh, 0xF214141A);
-        ctx.fill(sx, sy, sx + sw, sy + 1, 0xFF2A2A35);
-        ctx.fill(sx, sy + sh - 1, sx + sw, sy + sh, 0xFF2A2A35);
-        ctx.fill(sx, sy, sx + 1, sy + sh, 0xFF2A2A35);
-        ctx.fill(sx + sw - 1, sy, sx + sw, sy + sh, 0xFF2A2A35);
-        drawText(ctx, "Search", sx + 8, sy + 6, 0xFF9CA3AF);
-
-        // Tooltip for hovered module
-        if (hoveredModule != null && !hoveredModule.equals(selectedModule)) {
-            String desc = switch (hoveredModule) {
-                case "Spoofer" -> "Spoof sidebar name, money & playtime";
-                case "Fake Elytra" -> "Copper Chestplate -> client-side Elytra flight";
-                case "Fake /bal" -> "Client-side balance checks";
-                case "Fake /pay" -> "Client-side payment simulation";
-                case "Fullbright" -> "Fullbright cosmetic placeholder";
-                case "Custom Glint" -> "Custom glint cosmetic placeholder";
-                case "Settings" -> "Interface audio and controls";
-                case "Theme" -> "Change the interface palette";
-                default -> "";
-            };
-            if (!desc.isEmpty()) {
-                int tx = mouseX + 14, ty = mouseY + 14;
-                int tw = this.textRenderer.getWidth(desc) + 10;
-                ctx.fill(tx, ty, tx + tw, ty + 20, 0xF0101014);
-                ctx.fill(tx, ty, tx + tw, ty + 1, 0xFF2A2A35);
-                ctx.fill(tx, ty + 19, tx + tw, ty + 20, 0xFF2A2A35);
-                ctx.fill(tx, ty, tx + 1, ty + 20, 0xFF2A2A35);
-                ctx.fill(tx + tw - 1, ty, tx + tw, ty + 20, 0xFF2A2A35);
-                drawText(ctx, desc, tx + 5, ty + 6, 0xFFD4D4DC);
+                rowY += ROW_H;
             }
         }
 
@@ -358,23 +304,15 @@ public class SpooferScreen extends Screen {
             drawText(ctx, "Status: " + (SpooferConfig.fakeElytra ? "Enabled" : "Disabled"), rx + 14, ry + 24, t[5]);
             drawText(ctx, "Double-jump in air to glide.", rx + 14, ry + 44, t[6]);
             drawText(ctx, "Use firework rockets to boost.", rx + 14, ry + 58, t[6]);
-            drawText(ctx, "Restores server position on stop.", rx + 14, ry + 72, t[6]);
         } else if ("Theme".equals(selectedModule)) {
             int startY = ry + 24;
             for (int i = 0; i < THEME_NAMES.length; i++) {
-                int col = i % 2;
-                int row = i / 2;
-                int bx = rx + 14 + col * 120;
-                int by = startY + row * 24;
+                int col = i % 2, row = i / 2;
+                int bx = rx + 14 + col * 120, by = startY + row * 24;
                 boolean sel = SpooferConfig.theme == i;
                 ctx.fill(bx, by, bx + 110, by + 20, sel ? THEMES[i][3] : 0xFF1F2430);
-                ctx.fill(bx, by, bx + 110, by + 1, sel ? 0xFFFFFFFF : 0xFF2A2A35);
-                ctx.fill(bx, by + 19, bx + 110, by + 20, sel ? 0xFFFFFFFF : 0xFF2A2A35);
                 drawText(ctx, THEME_NAMES[i], bx + 8, by + 6, sel ? THEMES[i][0] : 0xFFD4D4DC);
             }
-        } else if ("Settings".equals(selectedModule)) {
-            drawText(ctx, "Interface Audio", rx + 14, ry + 28, t[5]);
-            drawText(ctx, SpooferConfig.soundEnabled ? "ON" : "OFF", rx + 140, ry + 28, t[3]);
         } else {
             drawText(ctx, "Toggle module on the left.", rx + 14, ry + 28, t[6]);
         }
