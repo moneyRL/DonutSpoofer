@@ -19,7 +19,7 @@ public abstract class TitleScreenMixin extends Screen {
 
     @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
     private void onRenderBackground(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        LumenLoadingRenderer.renderMenuBackground(context, this.width, this.height);
+        LumenLoadingRenderer.renderMenuBackground(context, this.width, this.height, false);
         ci.cancel();
     }
 }
