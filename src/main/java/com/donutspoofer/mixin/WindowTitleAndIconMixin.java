@@ -1,10 +1,7 @@
 package com.donutspoofer.mixin;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.Icons;
 import net.minecraft.client.util.Window;
-import net.minecraft.resource.InputSupplier;
-import net.minecraft.resource.ResourcePack;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.system.MemoryStack;
@@ -29,12 +26,12 @@ public abstract class WindowTitleAndIconMixin {
 
     @Inject(method = "getWindowTitle", at = @At("HEAD"), cancellable = true)
     private void onGetWindowTitle(CallbackInfoReturnable<String> cir) {
-        cir.setReturnValue("Lumen Client 1.21.11");
+        cir.setReturnValue("Phantom Client 1.21.11");
     }
 
     @Inject(method = "updateWindowTitle", at = @At("TAIL"))
     private void onUpdateWindowTitle(CallbackInfo ci) {
-        try (InputStream stream = WindowTitleAndIconMixin.class.getResourceAsStream("/assets/donut-spoofer/textures/gui/lumen_icon.png")) {
+        try (InputStream stream = WindowTitleAndIconMixin.class.getResourceAsStream("/assets/donut-spoofer/icon.png")) {
             if (stream == null) return;
             BufferedImage img = ImageIO.read(stream);
             if (img == null) return;
@@ -48,10 +45,10 @@ public abstract class WindowTitleAndIconMixin {
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     int argb = pixels[y * w + x];
-                    buffer.put((byte) ((argb >> 16) & 0xFF)); // R
-                    buffer.put((byte) ((argb >> 8) & 0xFF));  // G
-                    buffer.put((byte) (argb & 0xFF));         // B
-                    buffer.put((byte) ((argb >> 24) & 0xFF)); // A
+                    buffer.put((byte) ((argb >> 16) & 0xFF));
+                    buffer.put((byte) ((argb >> 8) & 0xFF));
+                    buffer.put((byte) (argb & 0xFF));
+                    buffer.put((byte) ((argb >> 24) & 0xFF));
                 }
             }
             buffer.flip();
@@ -66,4 +63,3 @@ public abstract class WindowTitleAndIconMixin {
         }
     }
 }
-
