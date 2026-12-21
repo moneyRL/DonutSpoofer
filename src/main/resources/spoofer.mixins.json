@@ -17,7 +17,8 @@
     "WindowSwapMixin",
     "TitleScreenMixin",
     "ConnectScreenMixin",
-    "LevelLoadingScreenMixin"
+    "LevelLoadingScreenMixin",
+    "ScreenBackgroundMixin"
   ],
   "injectors": {
     "defaultRequire": 1
