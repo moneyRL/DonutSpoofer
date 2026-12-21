@@ -32,8 +32,14 @@ public abstract class PressableWidgetMixin extends ClickableWidget {
 
         MinecraftClient client = MinecraftClient.getInstance();
         int textColor = !this.active ? 0xFF708090 : (this.isHovered() ? 0xFFA8F0FF : 0xFFFFFFFF);
-        this.drawLabel(context.getTextRenderer(ClickableWidget.TextType.DEFAULT));
+        int textY = this.getY() + (this.getHeight() - client.textRenderer.fontHeight) / 2;
+        context.drawCenteredTextWithShadow(
+            client.textRenderer,
+            this.getMessage(),
+            this.getX() + (this.getWidth() / 2),
+            textY,
+            textColor
+        );
         ci.cancel();
     }
 }
-
