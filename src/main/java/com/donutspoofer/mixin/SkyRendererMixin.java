@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SkyRendering.class)
 public abstract class SkyRendererMixin {
 
-    @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
-    private void onRenderSky(
+    @Inject(method = "renderSky", at = @At("TAIL"))
+    private void onRenderSkyTail(
         SkyRenderState state,
         Matrix4f modelViewMatrix,
         float tickProgress,
@@ -25,8 +25,6 @@ public abstract class SkyRendererMixin {
         CallbackInfo ci
     ) {
         if (!SpooferConfig.customSky) return;
-        if (fogCallback != null) fogCallback.run();
         PhantomVisuals.renderCustomSkyInSkyPass(camera);
-        ci.cancel();
     }
 }
