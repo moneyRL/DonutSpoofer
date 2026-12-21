@@ -20,10 +20,20 @@ public final class PhantomConfig {
         int butterflySpinKey = GLFW.GLFW_KEY_F;
         boolean butterflyAlwaysShow = true;
         int butterflySkin = 0;
+        float butterflySpeed = 1.0f;
 
         boolean handAura = false;
-        boolean relics = false;
+        boolean floatingRelics = false;
         boolean backTrail = false;
+
+        boolean customFov = false;
+        float customFovValue = 125.0f;
+        float customFovStretch = 1.25f;
+
+        boolean customSky = false;
+        int customSkyMode = 0;
+        int skyTopColor = 0;
+        int skyBotColor = 1;
     }
 
     public static void load() {
@@ -35,9 +45,17 @@ public final class PhantomConfig {
                     SpooferConfig.butterflySpinKey = d.butterflySpinKey;
                     SpooferConfig.butterflyAlwaysShow = d.butterflyAlwaysShow;
                     SpooferConfig.butterflySkin = d.butterflySkin;
+                    SpooferConfig.butterflySpeed = d.butterflySpeed > 0.1f ? d.butterflySpeed : 1.0f;
                     SpooferConfig.handAura = d.handAura;
-                    SpooferConfig.bodyGlint = d.relics;
+                    SpooferConfig.bodyGlint = d.floatingRelics;
                     SpooferConfig.backTrail = d.backTrail;
+                    SpooferConfig.customFov = d.customFov;
+                    SpooferConfig.customFovValue = d.customFovValue > 30f ? d.customFovValue : 125.0f;
+                    SpooferConfig.customFovStretch = d.customFovStretch >= 1.0f ? d.customFovStretch : 1.25f;
+                    SpooferConfig.customSky = d.customSky;
+                    SpooferConfig.customSkyMode = d.customSkyMode;
+                    SpooferConfig.skyTopColor = d.skyTopColor;
+                    SpooferConfig.skyBotColor = d.skyBotColor;
                 }
             }
         } catch (Exception e) {
@@ -52,9 +70,17 @@ public final class PhantomConfig {
             d.butterflySpinKey = SpooferConfig.butterflySpinKey;
             d.butterflyAlwaysShow = SpooferConfig.butterflyAlwaysShow;
             d.butterflySkin = SpooferConfig.butterflySkin;
+            d.butterflySpeed = SpooferConfig.butterflySpeed;
             d.handAura = SpooferConfig.handAura;
-            d.relics = SpooferConfig.bodyGlint;
+            d.floatingRelics = SpooferConfig.bodyGlint;
             d.backTrail = SpooferConfig.backTrail;
+            d.customFov = SpooferConfig.customFov;
+            d.customFovValue = SpooferConfig.customFovValue;
+            d.customFovStretch = SpooferConfig.customFovStretch;
+            d.customSky = SpooferConfig.customSky;
+            d.customSkyMode = SpooferConfig.customSkyMode;
+            d.skyTopColor = SpooferConfig.skyTopColor;
+            d.skyBotColor = SpooferConfig.skyBotColor;
 
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, GSON.toJson(d));
