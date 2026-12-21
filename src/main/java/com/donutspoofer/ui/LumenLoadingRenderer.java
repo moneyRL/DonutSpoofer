@@ -65,6 +65,7 @@ public class LumenLoadingRenderer {
         long now = System.currentTimeMillis();
         float dt = lastUpdateMs == 0L ? 0.016f : Math.min((now - lastUpdateMs) / 1000.0f, 0.1f);
         lastUpdateMs = now;
+        double elapsedSec = (now - START_TIME_MS) / 1000.0;
 
         if (targetProgress > currentProgress) {
             currentProgress = MathHelper.lerp(Math.min(dt * 3.0f, 1.0f), currentProgress, targetProgress);
@@ -80,34 +81,52 @@ public class LumenLoadingRenderer {
         );
 
         float centerX = width / 2.0f;
-        float centerY = height / 2.0f;
+        float centerY = (height / 2.0f) - 10.0f;
         float radius = Math.min(width, height) * 0.165f;
 
-        // 8x supersampled sub-pixel progress ring (glossy, smooth, zero stair-stepping)
-        drawSmoothProgressRing(context, centerX, centerY, radius, currentProgress);
+        drawStarburstOrbitAndRing(context, centerX, centerY, radius, currentProgress, elapsedSec);
 
         MinecraftClient client = MinecraftClient.getInstance();
         int percent = MathHelper.clamp(Math.round(currentProgress * 100.0f), 0, 100);
-        String titleText = "PHANTOM CLIENT";
-        String statusText = "ENTERING WORLD - " + percent + "%";
 
-        int titleY = Math.round(centerY + radius + 16);
+        String titleText = "P H A N T O M   C L I E N T";
+        int titleY = Math.round(centerY + radius + 24);
         int titleW = client.textRenderer.getWidth(titleText);
-        context.drawTextWithShadow(client.textRenderer, titleText, Math.round(centerX) - (titleW / 2), titleY, 0xFFFFFFFF);
+        context.drawTextWithShadow(client.textRenderer, titleText, Math.round(centerX) - (titleW / 2), titleY, 0xFFB8ECFF);
 
-        float scale = 0.78f;
+        int barW = 146;
+        int barH = 2;
+        int barX = Math.round(centerX) - (barW / 2);
+        int barY = titleY + 14;
+        int filledW = MathHelper.clamp(Math.round(barW * currentProgress), 0, barW);
+
+        context.fill(barX, barY, barX + barW, barY + barH, 0x30FFFFFF);
+        if (filledW > 0) {
+            context.fill(barX, barY - 1, barX + filledW, barY + barH + 1, 0x358CE8FF);
+            context.fillGradient(barX, barY, barX + filledW, barY + barH, 0xFF9BE8FF, 0xFFC5A3FF);
+            context.fill(barX + filledW - 2, barY - 1, barX + filledW + 1, barY + barH + 1, 0xFFFFFFFF);
+        }
+
+        String statusText = "ENTERING WORLD - " + percent + "%";
+        float scale = 0.72f;
         int statusW = client.textRenderer.getWidth(statusText);
-        int statusY = titleY + 13;
+        int statusY = barY + 8;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(centerX, statusY);
         context.getMatrices().scale(scale, scale);
-        context.drawTextWithShadow(client.textRenderer, statusText, -statusW / 2, 0, 0xFF9BE4FF);
+        context.drawTextWithShadow(client.textRenderer, statusText, -statusW / 2, 0, 0x99B8D4E8);
         context.getMatrices().popMatrix();
     }
-
-    private static void drawSmoothProgressRing(DrawContext context, float cx, float cy, float radius, float progress) {
-        int subScale = 8; // 8x sub-pixel precision eliminates blocky pixel steps
+    private static void drawStarburstOrbitAndRing(
+        DrawContext context,
+        float cx,
+        float cy,
+        float radius,
+        float progress,
+        double elapsedSec
+    ) {
+        int subScale = 8;
         float invScale = 1.0f / subScale;
         int steps = 720;
         int filledSteps = MathHelper.clamp(Math.round(steps * progress), 0, steps);
@@ -117,23 +136,54 @@ public class LumenLoadingRenderer {
 
         float scx = cx * subScale;
         float scy = cy * subScale;
-        float sr = radius * subScale;
+        float innerR = (radius - 4.5f) * subScale;
+        float outerR = radius * subScale;
+
+        int rayCount = 48;
+        double spinOffset = elapsedSec * 0.22;
+        for (int r = 0; r < rayCount; r++) {
+            double angle = spinOffset + (2.0 * Math.PI * r / rayCount);
+            float cos = (float) Math.cos(angle);
+            float sin = (float) Math.sin(angle);
+
+            boolean isMajorRay = (r % 4 == 0);
+            float rayStart = outerR + (2.0f * subScale);
+            float rayLen = (isMajorRay ? 18.0f : 10.0f) * subScale;
+            int raySamples = isMajorRay ? 18 : 10;
+
+            for (int s = 0; s < raySamples; s++) {
+                float frac = (float) s / raySamples;
+                float dist = rayStart + frac * rayLen;
+                int alpha = Math.round((1.0f - frac) * (isMajorRay ? 95.0f : 50.0f));
+                int rayColor = (alpha << 24) | (isMajorRay ? 0x00A6F2FF : 0x00B894FF);
+
+                int rx = Math.round(scx + cos * dist);
+                int ry = Math.round(scy + sin * dist);
+                int halfThick = isMajorRay ? 3 : 2;
+                context.fill(rx - halfThick, ry - halfThick, rx + halfThick, ry + halfThick, rayColor);
+            }
+        }
 
         for (int i = 0; i < steps; i++) {
             float t = (float) i / steps;
             double angle = -Math.PI / 2.0 + (2.0 * Math.PI * t);
-            int px = Math.round(scx + (float) Math.cos(angle) * sr);
-            int py = Math.round(scy + (float) Math.sin(angle) * sr);
+            float cos = (float) Math.cos(angle);
+            float sin = (float) Math.sin(angle);
+
+            int ix = Math.round(scx + cos * innerR);
+            int iy = Math.round(scy + sin * innerR);
+            context.fill(ix - 2, iy - 2, ix + 2, iy + 2, 0x26A6F2FF);
+
+            int ox = Math.round(scx + cos * outerR);
+            int oy = Math.round(scy + sin * outerR);
 
             if (i <= filledSteps) {
                 int coreColor = lerpArgb(0xFFA6F2FF, 0xFFC5A3FF, t);
-                int glowColor = lerpArgb(0x187CE4FF, 0x1EB894FF, t);
-                // Soft outer bloom + crisp glossy core
-                context.fill(px - 18, py - 18, px + 18, py + 18, glowColor);
-                context.fill(px - 7, py - 7, px + 7, py + 7, coreColor);
+                int glowColor = lerpArgb(0x1A7CE4FF, 0x20B894FF, t);
+                context.fill(ox - 16, oy - 16, ox + 16, oy + 16, glowColor);
+                context.fill(ox - 6, oy - 6, ox + 6, oy + 6, coreColor);
             } else {
-                // Thin sleek track circle
-                context.fill(px - 4, py - 4, px + 4, py + 4, 0x26FFFFFF);
+                context.fill(ox - 3, oy - 3, ox + 3, oy + 3, 0x28FFFFFF);
             }
         }
 
@@ -167,13 +217,9 @@ public class LumenLoadingRenderer {
             borderColor = 0x557AC8E8;
         }
 
-        // Glossy vertical gradient glass fill
         context.fillGradient(x, y, x + width, y + height, topBg, bottomBg);
-
-        // Top specular glass sheen
         context.fill(x + 1, y + 1, x + width - 1, y + (height / 2), hovered ? 0x18FFFFFF : 0x0CFFFFFF);
 
-        // Crisp 1px border
         context.fill(x, y, x + width, y + 1, borderColor);
         context.fill(x, y + height - 1, x + width, y + height, borderColor);
         context.fill(x, y, x + 1, y + height, borderColor);
