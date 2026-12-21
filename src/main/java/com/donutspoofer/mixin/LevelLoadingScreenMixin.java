@@ -24,8 +24,10 @@ public abstract class LevelLoadingScreenMixin extends Screen {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void onRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        float progress = this.chunkLoadProgress != null ? this.chunkLoadProgress.getLoadProgress() : 0.5f;
-        LumenLoadingRenderer.renderLoadingScreen(context, this.width, this.height, progress);
+        float rawProgress = this.chunkLoadProgress != null ? this.chunkLoadProgress.getLoadProgress() : 1.0f;
+        // Map world load progress cleanly from 75% -> 100% so it never jumps backward after ConnectScreen
+        float mappedTarget = Math.max(0.85f, 0.75f + (rawProgress * 0.25f));
+        LumenLoadingRenderer.renderLoadingScreen(context, this.width, this.height, mappedTarget);
         ci.cancel();
     }
 
