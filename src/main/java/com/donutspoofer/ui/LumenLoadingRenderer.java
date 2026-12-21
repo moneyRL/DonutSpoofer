@@ -1,15 +1,10 @@
 package com.donutspoofer.ui;
 
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
-import org.joml.Matrix3x2f;
 
 public class LumenLoadingRenderer {
 
@@ -88,7 +83,7 @@ public class LumenLoadingRenderer {
         float centerY = height / 2.0f;
         float radius = Math.min(width, height) * 0.165f;
 
-        // Smooth, anti-aliased glossy ring (zero pixel stair-stepping)
+        // 8x supersampled sub-pixel progress ring (glossy, smooth, zero stair-stepping)
         drawSmoothProgressRing(context, centerX, centerY, radius, currentProgress);
 
         MinecraftClient client = MinecraftClient.getInstance();
@@ -112,57 +107,37 @@ public class LumenLoadingRenderer {
     }
 
     private static void drawSmoothProgressRing(DrawContext context, float cx, float cy, float radius, float progress) {
-        int segments = 360;
-        int filledSegments = MathHelper.clamp(Math.round(segments * progress), 0, segments);
+        int subScale = 8; // 8x sub-pixel precision eliminates blocky pixel steps
+        float invScale = 1.0f / subScale;
+        int steps = 720;
+        int filledSteps = MathHelper.clamp(Math.round(steps * progress), 0, steps);
 
-        // 1. Soft outer ambient glow halo
-        drawArcStrip(context, cx, cy, radius - 3.5f, radius + 3.5f, 0, filledSegments, segments, 0x227CE4FF, 0x28B894FF);
-        // 2. Thin subtle background track ring
-        drawArcStrip(context, cx, cy, radius - 0.8f, radius + 0.8f, 0, segments, segments, 0x28FFFFFF, 0x28FFFFFF);
-        // 3. Crisp glossy core progress arc (cyan -> spectral violet gradient)
-        if (filledSegments > 0) {
-            drawArcStrip(context, cx, cy, radius - 1.35f, radius + 1.35f, 0, filledSegments, segments, 0xFFA6F2FF, 0xFFC5A3FF);
+        context.getMatrices().pushMatrix();
+        context.getMatrices().scale(invScale, invScale);
+
+        float scx = cx * subScale;
+        float scy = cy * subScale;
+        float sr = radius * subScale;
+
+        for (int i = 0; i < steps; i++) {
+            float t = (float) i / steps;
+            double angle = -Math.PI / 2.0 + (2.0 * Math.PI * t);
+            int px = Math.round(scx + (float) Math.cos(angle) * sr);
+            int py = Math.round(scy + (float) Math.sin(angle) * sr);
+
+            if (i <= filledSteps) {
+                int coreColor = lerpArgb(0xFFA6F2FF, 0xFFC5A3FF, t);
+                int glowColor = lerpArgb(0x187CE4FF, 0x1EB894FF, t);
+                // Soft outer bloom + crisp glossy core
+                context.fill(px - 18, py - 18, px + 18, py + 18, glowColor);
+                context.fill(px - 7, py - 7, px + 7, py + 7, coreColor);
+            } else {
+                // Thin sleek track circle
+                context.fill(px - 4, py - 4, px + 4, py + 4, 0x26FFFFFF);
+            }
         }
-    }
 
-    private static void drawArcStrip(
-        DrawContext context,
-        float cx,
-        float cy,
-        float innerR,
-        float outerR,
-        int startStep,
-        int endStep,
-        int totalSteps,
-        int startColor,
-        int endColor
-    ) {
-        if (endStep <= startStep) return;
-
-        Matrix3x2f matrix = context.getMatrices();
-        VertexConsumerProvider.Immediate consumers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
-        VertexConsumer buffer = consumers.getBuffer(RenderLayer.getDebugQuads());
-
-        for (int i = startStep; i < endStep; i++) {
-            float t0 = (float) i / totalSteps;
-            float t1 = (float) (i + 1) / totalSteps;
-            double a0 = -Math.PI / 2.0 + (2.0 * Math.PI * t0);
-            double a1 = -Math.PI / 2.0 + (2.0 * Math.PI * t1);
-
-            int c0 = lerpArgb(startColor, endColor, t0);
-            int c1 = lerpArgb(startColor, endColor, t1);
-
-            float cos0 = (float) Math.cos(a0);
-            float sin0 = (float) Math.sin(a0);
-            float cos1 = (float) Math.cos(a1);
-            float sin1 = (float) Math.sin(a1);
-
-            buffer.vertex(matrix, cx + cos0 * innerR, cy + sin0 * innerR).color(c0);
-            buffer.vertex(matrix, cx + cos0 * outerR, cy + sin0 * outerR).color(c0);
-            buffer.vertex(matrix, cx + cos1 * outerR, cy + sin1 * outerR).color(c1);
-            buffer.vertex(matrix, cx + cos1 * innerR, cy + sin1 * innerR).color(c1);
-        }
-        consumers.draw();
+        context.getMatrices().popMatrix();
     }
 
     private static int lerpArgb(int c0, int c1, float t) {
