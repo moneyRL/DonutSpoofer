@@ -32,6 +32,9 @@ public class SpooferClientMod implements ClientModInitializer {
             while (openMenuKey.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new SpooferScreen());
             }
+            if (client.player != null) {
+                client.player.setInvisible(SpooferConfig.customSkin);
+            }
             FakeNametagManager.tick(client);
             FakeElytraManager.tick(client);
         });
