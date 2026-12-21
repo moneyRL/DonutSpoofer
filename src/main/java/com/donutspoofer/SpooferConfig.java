@@ -21,6 +21,7 @@ public class SpooferConfig {
     public static boolean butterflyAlwaysShow = true;
     public static int butterflySkin = 0;
     public static float butterflySpeed = 1.0f;
+    public static float butterflyScale = 0.75f;
 
     // Hand Aura, Floating Relics & Trail
     public static boolean handAura = false;
