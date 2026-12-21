@@ -21,6 +21,7 @@ public final class PhantomConfig {
         boolean butterflyAlwaysShow = true;
         int butterflySkin = 0;
         float butterflySpeed = 1.0f;
+        float butterflyScale = 0.75f;
 
         boolean handAura = false;
         boolean floatingRelics = false;
@@ -47,6 +48,7 @@ public final class PhantomConfig {
                     SpooferConfig.butterflyAlwaysShow = d.butterflyAlwaysShow;
                     SpooferConfig.butterflySkin = d.butterflySkin;
                     SpooferConfig.butterflySpeed = d.butterflySpeed > 0.1f ? d.butterflySpeed : 1.0f;
+                    SpooferConfig.butterflyScale = d.butterflyScale > 0.1f ? d.butterflyScale : 0.75f;
 
                     SpooferConfig.handAura = d.handAura;
                     SpooferConfig.floatingRelics = d.floatingRelics;
@@ -76,6 +78,7 @@ public final class PhantomConfig {
             d.butterflyAlwaysShow = SpooferConfig.butterflyAlwaysShow;
             d.butterflySkin = SpooferConfig.butterflySkin;
             d.butterflySpeed = SpooferConfig.butterflySpeed;
+            d.butterflyScale = SpooferConfig.butterflyScale;
 
             d.handAura = SpooferConfig.handAura;
             d.floatingRelics = SpooferConfig.floatingRelics;
