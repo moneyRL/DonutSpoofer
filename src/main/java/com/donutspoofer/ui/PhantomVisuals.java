@@ -1,19 +1,25 @@
 package com.donutspoofer.ui;
 
 import com.donutspoofer.SpooferConfig;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.RenderLayers;
+import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -25,9 +31,29 @@ public final class PhantomVisuals {
 
     private static final Random RNG = new Random();
 
+    public static final String[] KNIFE_SKIN_NAMES = {
+        "Phantom Fade",
+        "Obsidian Black",
+        "Arctic White",
+        "Doppler Ruby",
+        "Emerald",
+        "24K Gold",
+        "Cyber Cyan"
+    };
+
+    // { bladeMain, bladeTip, bladeEdge, handleBody, handleAccent }
+    private static final int[][] KNIFE_SKIN_COLORS = {
+        { 0xFF5A1E9C, 0xFF9B4DFF, 0xFFE07BFF, 0xFF0E0F16, 0xFF5CE1FF }, // 0: Phantom Fade
+        { 0xFF090A0F, 0xFF12141D, 0xFF3A4154, 0xFF06070A, 0xFF232734 }, // 1: Full Black (Obsidian)
+        { 0xFFEAF2FF, 0xFFFFFFFF, 0xFFB8ECFF, 0xFFD8E2F0, 0xFFFFFFFF }, // 2: Full White (Arctic)
+        { 0xFF7A091E, 0xFFC81432, 0xFFFF4D6D, 0xFF12080C, 0xFFFF2A55 }, // 3: Doppler Ruby
+        { 0xFF096B3A, 0xFF10B968, 0xFF6EE7B7, 0xFF081410, 0xFF34D399 }, // 4: Emerald
+        { 0xFFB8860B, 0xFFEAB308, 0xFFFEF08A, 0xFF171308, 0xFFFACC15 }, // 5: 24K Gold
+        { 0xFF0369A1, 0xFF0EA5E9, 0xFFBAE6FD, 0xFF07111A, 0xFF38BDF8 }  // 6: Cyber Cyan
+    };
+
     private static long spinStartMs = 0L;
     private static final long SPIN_DURATION_MS = 1150L;
-    private static boolean spinKeyWasDown = false;
 
     private static final class TrailSample {
         final Vec3d[] dots;
@@ -61,9 +87,6 @@ public final class PhantomVisuals {
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PhantomVisuals::onClientTick);
-        WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
-            renderWorldEffects(ctx.matrices(), ctx.consumers());
-        });
     }
 
     public static void triggerButterflySpin() {
@@ -88,26 +111,17 @@ public final class PhantomVisuals {
             return;
         }
 
-        if (SpooferConfig.butterflyKnife && mc.currentScreen == null && SpooferConfig.butterflySpinKey > 0) {
-            boolean isDown = InputUtil.isKeyPressed(mc.getWindow(), SpooferConfig.butterflySpinKey);
-            if (isDown && !spinKeyWasDown) {
-                triggerButterflySpin();
-            }
-            spinKeyWasDown = isDown;
-        } else {
-            spinKeyWasDown = false;
-        }
-
         long now = System.currentTimeMillis();
         int accent = UiConfig.theme().accent | 0xFF000000;
 
+        // 1. Update 4-Line Die-Dot Trail behind player's back (tracks sprinting, turning, and jumping)
         if (SpooferConfig.backTrail) {
             float bodyYawRad = (float) Math.toRadians(player.bodyYaw);
             Vec3d backDir = new Vec3d(Math.sin(bodyYawRad), 0.0, -Math.cos(bodyYawRad));
             Vec3d rightDir = new Vec3d(-Math.cos(bodyYawRad), 0.0, -Math.sin(bodyYawRad));
 
             Vec3d baseCenter = new Vec3d(player.getX(), player.getY() + 1.08, player.getZ())
-                    .add(backDir.multiply(0.26));
+                    .add(backDir.multiply(0.28));
 
             double halfW = 0.14;
             double halfH = 0.14;
@@ -118,14 +132,15 @@ public final class PhantomVisuals {
                 baseCenter.add(rightDir.multiply(halfW)).add(0, -halfH, 0)
             };
 
-            if (TRAIL.isEmpty() || TRAIL.get(TRAIL.size() - 1).dots[0].squaredDistanceTo(dots[0]) > 0.0004) {
+            if (TRAIL.isEmpty() || TRAIL.get(TRAIL.size() - 1).dots[0].squaredDistanceTo(dots[0]) > 0.0003) {
                 TRAIL.add(new TrailSample(dots, now));
             }
-            TRAIL.removeIf(s -> now - s.timeMs > 780L);
+            TRAIL.removeIf(s -> now - s.timeMs > 850L);
         } else {
             TRAIL.clear();
         }
 
+        // 2. Spawn Hand Aura glitters & stars around right hand
         if (SpooferConfig.handAura) {
             float yawRad = (float) Math.toRadians(player.bodyYaw);
             Vec3d forward = new Vec3d(-Math.sin(yawRad), 0.0, Math.cos(yawRad));
@@ -134,27 +149,28 @@ public final class PhantomVisuals {
                     .add(right.multiply(0.36))
                     .add(forward.multiply(0.24));
 
-            for (int i = 0; i < 2; i++) {
-                double ox = (RNG.nextDouble() - 0.5) * 0.34;
-                double oy = (RNG.nextDouble() - 0.5) * 0.34;
-                double oz = (RNG.nextDouble() - 0.5) * 0.34;
-                int col = (RNG.nextBoolean()) ? accent : 0xFFE6C8FF;
+            for (int i = 0; i < 3; i++) {
+                double ox = (RNG.nextDouble() - 0.5) * 0.36;
+                double oy = (RNG.nextDouble() - 0.5) * 0.36;
+                double oz = (RNG.nextDouble() - 0.5) * 0.36;
+                int col = (RNG.nextBoolean()) ? accent : 0xFFFFFFFF;
                 STARS.add(new GlitterStar(
                         handPos.x + ox, handPos.y + oy, handPos.z + oz,
                         (RNG.nextDouble() - 0.5) * 0.008,
                         0.006 + RNG.nextDouble() * 0.01,
                         (RNG.nextDouble() - 0.5) * 0.008,
-                        0.045f + RNG.nextFloat() * 0.035f,
+                        0.055f + RNG.nextFloat() * 0.035f,
                         col,
-                        550L + RNG.nextInt(350)
+                        600L + RNG.nextInt(350)
                 ));
             }
         }
 
+        // 3. Spawn Body Glint stars & glitters 1-2 blocks out on every side, 1 block below & above
         if (SpooferConfig.bodyGlint) {
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < 4; i++) {
                 double angle = RNG.nextDouble() * Math.PI * 2.0;
-                double dist = 0.5 + RNG.nextDouble() * 1.5;
+                double dist = 0.6 + RNG.nextDouble() * 1.4;
                 double ox = Math.cos(angle) * dist;
                 double oz = Math.sin(angle) * dist;
                 double oy = -1.0 + RNG.nextDouble() * 3.8;
@@ -170,9 +186,9 @@ public final class PhantomVisuals {
                         (RNG.nextDouble() - 0.5) * 0.006,
                         (RNG.nextDouble() - 0.3) * 0.008,
                         (RNG.nextDouble() - 0.5) * 0.006,
-                        0.055f + RNG.nextFloat() * 0.055f,
+                        0.065f + RNG.nextFloat() * 0.055f,
                         col,
-                        950L + RNG.nextInt(700)
+                        1000L + RNG.nextInt(700)
                 ));
             }
         }
@@ -189,10 +205,17 @@ public final class PhantomVisuals {
             }
         }
     }
-
     public static void renderFirstPersonButterflyKnife(MatrixStack matrices, VertexConsumerProvider consumers, float tickDelta) {
         float spin = getSpinProgress();
         if (!SpooferConfig.butterflyAlwaysShow && spin < 0.0f) return;
+
+        int skinIdx = MathHelper.clamp(SpooferConfig.butterflySkin, 0, KNIFE_SKIN_COLORS.length - 1);
+        int[] palette = KNIFE_SKIN_COLORS[skinIdx];
+        int bladeMain = palette[0];
+        int bladeTip = palette[1];
+        int bladeEdge = palette[2];
+        int handleBody = palette[3];
+        int handleAccent = palette[4];
 
         matrices.push();
 
@@ -213,82 +236,103 @@ public final class PhantomVisuals {
             float idle = (float) Math.sin((System.currentTimeMillis() % 4000L) / 4000.0 * Math.PI * 2.0);
             matrices.translate(0.0f, idle * 0.008f, 0.0f);
         }
+
         matrices.scale(0.42f, 0.42f, 0.42f);
         VertexConsumer vc = consumers.getBuffer(RenderLayers.debugQuads());
 
-        // Glowing Curved Phantom Blade
-        drawBox(matrices, vc, -0.025f, 0.05f, -0.012f, 0.025f, 0.62f, 0.012f, 0xFF5A1E9C);
+        // Curved Blade
+        drawBox(matrices, vc, -0.025f, 0.05f, -0.012f, 0.025f, 0.62f, 0.012f, bladeMain);
         matrices.push();
         matrices.translate(0.0f, 0.62f, 0.0f);
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-18.0f));
-        drawBox(matrices, vc, -0.022f, 0.0f, -0.010f, 0.018f, 0.24f, 0.010f, 0xFF9B4DFF);
-        drawBox(matrices, vc, 0.014f, -0.58f, -0.013f, 0.028f, 0.23f, 0.013f, 0xFFE07BFF);
+        drawBox(matrices, vc, -0.022f, 0.0f, -0.010f, 0.018f, 0.24f, 0.010f, bladeTip);
+        drawBox(matrices, vc, 0.014f, -0.58f, -0.013f, 0.028f, 0.23f, 0.013f, bladeEdge);
         matrices.pop();
 
-        // Pivot Bolster / Guard
-        drawBox(matrices, vc, -0.055f, -0.03f, -0.024f, 0.055f, 0.05f, 0.024f, 0xFF1A1826);
+        // Pivot Guard
+        drawBox(matrices, vc, -0.055f, -0.03f, -0.024f, 0.055f, 0.05f, 0.024f, 0xFF14161E);
 
-        // Left & Right Articulated Butterfly Handles
+        // Articulated Left & Right Handles
         matrices.push();
         matrices.translate(-0.028f, 0.0f, 0.0f);
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(handleOpenAngle));
-        drawBox(matrices, vc, -0.022f, -0.68f, -0.020f, 0.022f, 0.0f, 0.020f, 0xFF0E0F16);
-        drawBox(matrices, vc, -0.010f, -0.56f, -0.022f, 0.010f, -0.12f, 0.022f, 0xFF8C3BFF);
+        drawBox(matrices, vc, -0.022f, -0.68f, -0.020f, 0.022f, 0.0f, 0.020f, handleBody);
+        drawBox(matrices, vc, -0.010f, -0.56f, -0.022f, 0.010f, -0.12f, 0.022f, handleAccent);
         matrices.pop();
 
         matrices.push();
         matrices.translate(0.028f, 0.0f, 0.0f);
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-handleOpenAngle));
-        drawBox(matrices, vc, -0.022f, -0.68f, -0.020f, 0.022f, 0.0f, 0.020f, 0xFF0E0F16);
-        drawBox(matrices, vc, -0.010f, -0.56f, -0.022f, 0.010f, -0.12f, 0.022f, 0xFF5CE1FF);
+        drawBox(matrices, vc, -0.022f, -0.68f, -0.020f, 0.022f, 0.0f, 0.020f, handleBody);
+        drawBox(matrices, vc, -0.010f, -0.56f, -0.022f, 0.010f, -0.12f, 0.022f, handleAccent);
         matrices.pop();
 
         matrices.pop();
     }
 
-    private static void renderWorldEffects(MatrixStack matrices, VertexConsumerProvider consumers) {
+    /**
+     * Direct world-space rendering via Tessellator/BufferRenderer so Trail, Hand Aura,
+     * and Body Glint always render visibly on top of world geometry without getting culled.
+     */
+    public static void renderWorldEffectsDirect(float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null || consumers == null) return;
+        if (mc.player == null || mc.world == null) return;
+        if (!SpooferConfig.backTrail && !SpooferConfig.handAura && !SpooferConfig.bodyGlint) return;
 
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
-        VertexConsumer vc = consumers.getBuffer(RenderLayers.debugQuads());
+        var camera = mc.gameRenderer.getCamera();
+        Vec3d camPos = camera.getCameraPos();
+        float camYaw = camera.getYaw();
+        float camPitch = camera.getPitch();
+
+        MatrixStack matrices = new MatrixStack();
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camPitch));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camYaw + 180.0f));
+        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+
+        Matrix4f mat = matrices.peek().getPositionMatrix();
         long now = System.currentTimeMillis();
         int accent = UiConfig.theme().accent | 0xFF000000;
 
-        matrices.push();
-        matrices.translate(-cam.x, -cam.y, -cam.z);
-        Matrix4f mat = matrices.peek().getPositionMatrix();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(RenderPipelines.POSITION_COLOR);
 
-        // 1. Render 4-line dice-dot ([::]) Catmull-Rom smoothed trail
+        BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        boolean hasVertices = false;
+
+        // 1. 4-line dice-dot ([::]) Catmull-Rom curved trail
         if (SpooferConfig.backTrail && TRAIL.size() >= 2) {
             List<Vec3d[]> smoothPath = buildCatmullRomPath(TRAIL, 4);
             int total = smoothPath.size();
 
             for (int i = 0; i < total - 1; i++) {
                 float progress = (float) i / (float) (total - 1);
-                int alpha = MathHelper.clamp(Math.round(progress * progress * 220.0f), 0, 220);
+                int alpha = MathHelper.clamp(Math.round(progress * progress * 235.0f), 0, 235);
                 if (alpha <= 4) continue;
 
-                int baseRgb = (progress > 0.5f) ? (accent & 0x00FFFFFF) : 0x00B894FF;
+                int baseRgb = (progress > 0.45f) ? (accent & 0x00FFFFFF) : 0x00B894FF;
                 int coreColor = (alpha << 24) | baseRgb;
                 int glowColor = ((alpha / 3) << 24) | baseRgb;
 
                 Vec3d[] p0 = smoothPath.get(i);
                 Vec3d[] p1 = smoothPath.get(i + 1);
-                float coreRadius = 0.012f + progress * 0.010f;
-                float glowRadius = coreRadius * 2.4f;
+                float coreRadius = 0.014f + progress * 0.011f;
+                float glowRadius = coreRadius * 2.5f;
 
                 for (int dot = 0; dot < 4; dot++) {
-                    drawRibbonSegment(mat, vc, p0[dot], p1[dot], glowRadius, glowColor);
-                    drawRibbonSegment(mat, vc, p0[dot], p1[dot], coreRadius, coreColor);
+                    drawRibbonSegment(mat, buffer, p0[dot], p1[dot], glowRadius, glowColor);
+                    drawRibbonSegment(mat, buffer, p0[dot], p1[dot], coreRadius, coreColor);
+                    hasVertices = true;
                 }
             }
         }
 
-        // 2. Render twinkling 4-point stars & glitters
+        // 2. Twinkling 4-point stars & glitters (Hand Aura + Body Glint)
         if (!STARS.isEmpty()) {
-            float yaw = mc.gameRenderer.getCamera().getYaw();
-            float pitch = mc.gameRenderer.getCamera().getPitch();
+            Quaternionf billRot = new Quaternionf()
+                .rotateY((float) Math.toRadians(-camYaw))
+                .rotateX((float) Math.toRadians(camPitch));
 
             for (GlitterStar s : STARS) {
                 float lifeRatio = (float) (now - s.bornMs) / (float) s.lifeMs;
@@ -296,23 +340,31 @@ public final class PhantomVisuals {
 
                 float twinkle = MathHelper.sin(lifeRatio * (float) Math.PI);
                 float size = s.maxSize * (0.45f + 0.55f * twinkle);
-                int alpha = MathHelper.clamp(Math.round(twinkle * 245.0f), 0, 245);
+                int alpha = MathHelper.clamp(Math.round(twinkle * 255.0f), 0, 255);
                 int col = (alpha << 24) | (s.color & 0x00FFFFFF);
                 int coreWhite = (alpha << 24) | 0x00FFFFFF;
 
                 matrices.push();
                 matrices.translate(s.x, s.y, s.z);
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));
+                matrices.multiply(billRot);
                 Matrix4f sm = matrices.peek().getPositionMatrix();
 
-                drawStarSpike(sm, vc, size, size * 0.22f, col);
-                drawStarSpike(sm, vc, size * 0.55f, size * 0.14f, coreWhite);
+                drawStarSpike(sm, buffer, size, size * 0.24f, col);
+                drawStarSpike(sm, buffer, size * 0.58f, size * 0.15f, coreWhite);
                 matrices.pop();
+                hasVertices = true;
             }
         }
 
-        matrices.pop();
+        if (hasVertices) {
+            var built = buffer.endNullable();
+            if (built != null) {
+                BufferRenderer.drawWithGlobalProgram(built);
+            }
+        }
+
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
     }
 
     private static List<Vec3d[]> buildCatmullRomPath(List<TrailSample> raw, int subdivisions) {
