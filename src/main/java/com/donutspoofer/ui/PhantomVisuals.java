@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
@@ -30,7 +31,6 @@ public final class PhantomVisuals {
 
     private static final Random RNG = new Random();
 
-    // Put your custom Brainrot image at: src/main/resources/assets/donut-spoofer/textures/gui/brainrot_sky.png
     public static final Identifier BRAINROT_SKY_TEX = Identifier.of("donut-spoofer", "textures/gui/brainrot_sky.png");
 
     public static final String[] KNIFE_SKIN_NAMES = {
@@ -114,13 +114,6 @@ public final class PhantomVisuals {
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PhantomVisuals::onClientTick);
-        // Render Sky BEFORE terrain so chunks never get covered or cut off!
-        WorldRenderEvents.BEFORE_ENTITIES.register(ctx -> {
-            if (SpooferConfig.customSky) {
-                renderCustomSkyBeforeWorld(ctx.consumers());
-            }
-        });
-        // Render Trail & Floating Relics AFTER entities
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             renderWorldEffects(ctx.consumers());
         });
@@ -163,7 +156,6 @@ public final class PhantomVisuals {
         long now = System.currentTimeMillis();
         int accent = UiConfig.theme().accent | 0xFF000000;
 
-        // 1. 4-Line Die-Dot Trail (Attached flush to player's upper back, only when moving)
         if (SpooferConfig.backTrail) {
             double dx = player.getX() - player.lastX;
             double dy = player.getY() - player.lastY;
@@ -196,7 +188,6 @@ public final class PhantomVisuals {
             TRAIL.clear();
         }
 
-        // 2. Hand Aura stars & glitters
         if (SpooferConfig.handAura) {
             float yawRad = (float) Math.toRadians(player.bodyYaw);
             Vec3d forward = new Vec3d(-Math.sin(yawRad), 0.0, Math.cos(yawRad));
@@ -223,7 +214,6 @@ public final class PhantomVisuals {
             }
         }
 
-        // 3. Floating Relics (small crisp stars & flakes 1-2 blocks out on all sides, 1 block below & above)
         if (SpooferConfig.floatingRelics) {
             for (int i = 0; i < 5; i++) {
                 double angle = RNG.nextDouble() * Math.PI * 2.0;
@@ -263,7 +253,6 @@ public final class PhantomVisuals {
             }
         }
 
-        // 4. Random Shooting Star in Super Moon mode
         if (SpooferConfig.customSky && SpooferConfig.skyMode == 1) {
             if (SHOOTING_STARS.size() < 2 && RNG.nextInt(55) == 0) {
                 float sy = RNG.nextFloat() * 360.0f;
@@ -328,7 +317,8 @@ public final class PhantomVisuals {
             matrices.translate(0.0f, idle * 0.008f, 0.0f);
         }
 
-        matrices.scale(0.38f, 0.38f, 0.38f);
+        float s = 0.36f * MathHelper.clamp(SpooferConfig.butterflyScale, 0.3f, 2.0f);
+        matrices.scale(s, s, s);
 
         drawBox(matrices, vc, -0.025f, 0.05f, -0.012f, 0.025f, 0.62f, 0.012f, bladeMain);
         matrices.push();
@@ -389,11 +379,11 @@ public final class PhantomVisuals {
             imm.draw(layer);
         }
     }
-    private static void renderCustomSkyBeforeWorld(VertexConsumerProvider consumers) {
+    public static void renderCustomSkyInSkyPass(Camera camera) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null || consumers == null) return;
+        if (mc.player == null || mc.world == null || camera == null) return;
 
-        var camera = mc.gameRenderer.getCamera();
+        VertexConsumerProvider.Immediate consumers = mc.getBufferBuilders().getEntityVertexConsumers();
         float camYaw = camera.getYaw();
         float camPitch = camera.getPitch();
 
@@ -402,7 +392,7 @@ public final class PhantomVisuals {
         skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camYaw + 180.0f));
 
         int mode = MathHelper.clamp(SpooferConfig.skyMode, 0, SKY_MODE_NAMES.length - 1);
-        float R = 380.0f;
+        float R = 95.0f;
         int segs = 36;
 
         RenderLayer quadLayer = RenderLayers.debugQuads();
@@ -471,9 +461,9 @@ public final class PhantomVisuals {
                 skyMat.push();
                 skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
                 skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-pitch));
-                skyMat.translate(0.0f, 0.0f, -350.0f);
+                skyMat.translate(0.0f, 0.0f, -88.0f);
                 Matrix4f sm = skyMat.peek().getPositionMatrix();
-                float sz = (i % 5 == 0) ? 2.4f : 1.3f;
+                float sz = (i % 5 == 0) ? 0.65f : 0.35f;
                 drawStarSpike(sm, vc, sz, sz * 0.25f, starCol);
                 skyMat.pop();
             }
@@ -483,16 +473,16 @@ public final class PhantomVisuals {
             skyMat.push();
             skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(35.0f));
             skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-36.0f));
-            skyMat.translate(0.0f, 0.0f, -330.0f);
+            skyMat.translate(0.0f, 0.0f, -82.0f);
             Matrix4f mm = skyMat.peek().getPositionMatrix();
 
-            drawDisc(mm, vc, 0.0f, 0.0f, 68.0f, 0x26A6F2FF, 36);
-            drawDisc(mm, vc, 0.0f, 0.0f, 52.0f, 0x45D8F8FF, 36);
-            drawDisc(mm, vc, 0.0f, 0.0f, 42.0f, 0xFFF4FAFF, 36);
-            drawDisc(mm, vc, -13.0f, 9.5f, 9.2f, 0xFFD4E2F2, 20);
-            drawDisc(mm, vc, 11.2f, -7.6f, 12.4f, 0xFFCBD9EB, 20);
-            drawDisc(mm, vc, -5.6f, -15.2f, 6.8f, 0xFFD8E5F5, 16);
-            drawDisc(mm, vc, 14.4f, 12.4f, 5.6f, 0xFFD0DFEF, 16);
+            drawDisc(mm, vc, 0.0f, 0.0f, 17.0f, 0x26A6F2FF, 36);
+            drawDisc(mm, vc, 0.0f, 0.0f, 13.0f, 0x45D8F8FF, 36);
+            drawDisc(mm, vc, 0.0f, 0.0f, 10.5f, 0xFFF4FAFF, 36);
+            drawDisc(mm, vc, -3.2f, 2.4f, 2.3f, 0xFFD4E2F2, 20);
+            drawDisc(mm, vc, 2.8f, -1.9f, 3.1f, 0xFFCBD9EB, 20);
+            drawDisc(mm, vc, -1.4f, -3.8f, 1.7f, 0xFFD8E5F5, 16);
+            drawDisc(mm, vc, 3.6f, 3.1f, 1.4f, 0xFFD0DFEF, 16);
             skyMat.pop();
 
             long now = System.currentTimeMillis();
@@ -506,20 +496,18 @@ public final class PhantomVisuals {
                 skyMat.push();
                 skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(curYaw));
                 skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-curPitch));
-                skyMat.translate(0.0f, 0.0f, -340.0f);
+                skyMat.translate(0.0f, 0.0f, -85.0f);
                 Matrix4f ssm = skyMat.peek().getPositionMatrix();
                 int streakCol = (alpha << 24) | 0x00E0F7FF;
-                vc.vertex(ssm, -24.0f, 3.2f, 0.0f).color(0x00FFFFFF);
-                vc.vertex(ssm, 0.0f, 0.8f, 0.0f).color(streakCol);
-                vc.vertex(ssm, 0.0f, -0.8f, 0.0f).color(streakCol);
-                vc.vertex(ssm, -24.0f, 1.6f, 0.0f).color(0x00FFFFFF);
+                vc.vertex(ssm, -6.0f, 0.8f, 0.0f).color(0x00FFFFFF);
+                vc.vertex(ssm, 0.0f, 0.2f, 0.0f).color(streakCol);
+                vc.vertex(ssm, 0.0f, -0.2f, 0.0f).color(streakCol);
+                vc.vertex(ssm, -6.0f, 0.4f, 0.0f).color(0x00FFFFFF);
                 skyMat.pop();
             }
         }
 
-        if (consumers instanceof VertexConsumerProvider.Immediate imm) {
-            imm.draw(quadLayer);
-        }
+        consumers.draw(quadLayer);
 
         if (mode == 2) {
             RenderLayer texLayer = RenderLayers.entityTranslucent(BRAINROT_SKY_TEX);
@@ -528,20 +516,18 @@ public final class PhantomVisuals {
                 skyMat.push();
                 skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(panel * 90.0f));
                 skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-28.0f));
-                skyMat.translate(0.0f, 0.0f, -310.0f);
+                skyMat.translate(0.0f, 0.0f, -76.0f);
                 Matrix4f tm = skyMat.peek().getPositionMatrix();
 
-                float halfW = 190.0f;
-                float halfH = 115.0f;
+                float halfW = 55.0f;
+                float halfH = 34.0f;
                 tvc.vertex(tm, -halfW, -halfH, 0.0f).color(0xFFFFFFFF).texture(0.0f, 1.0f).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0.0f, 0.0f, 1.0f);
                 tvc.vertex(tm, halfW, -halfH, 0.0f).color(0xFFFFFFFF).texture(1.0f, 1.0f).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0.0f, 0.0f, 1.0f);
                 tvc.vertex(tm, halfW, halfH, 0.0f).color(0xFFFFFFFF).texture(1.0f, 0.0f).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0.0f, 0.0f, 1.0f);
                 tvc.vertex(tm, -halfW, halfH, 0.0f).color(0xFFFFFFFF).texture(0.0f, 0.0f).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0.0f, 0.0f, 1.0f);
                 skyMat.pop();
             }
-            if (consumers instanceof VertexConsumerProvider.Immediate imm) {
-                imm.draw(texLayer);
-            }
+            consumers.draw(texLayer);
         }
     }
     private static void renderWorldEffects(VertexConsumerProvider consumers) {
