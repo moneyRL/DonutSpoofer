@@ -1,11 +1,13 @@
 package com.donutspoofer;
 
+import com.donutspoofer.ui.CustomSkinRenderer;
 import com.donutspoofer.ui.HudEditorScreen;
 import com.donutspoofer.ui.HudElement;
 import com.donutspoofer.ui.NanoVGRenderer;
 import com.donutspoofer.ui.PhantomConfig;
 import com.donutspoofer.ui.PhantomVisuals;
 import com.donutspoofer.ui.UiConfig;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -103,6 +105,7 @@ public class SpooferScreen extends Screen {
                         new Mod("Trail", true),
                         new Mod("Custom FOV", true),
                         new Mod("Custom Sky", true),
+                        new Mod("Custom Skin", true),
                         new Mod("Spoofer", true),
                         new Mod("Fake Elytra", true)
                 }),
@@ -207,6 +210,7 @@ public class SpooferScreen extends Screen {
             case "Trail" -> SpooferConfig.backTrail;
             case "Custom FOV" -> SpooferConfig.customFovEnabled;
             case "Custom Sky" -> SpooferConfig.customSky;
+            case "Custom Skin" -> SpooferConfig.customSkin;
             case "Spoofer" -> SpooferConfig.enabled;
             case "Fake Elytra" -> SpooferConfig.fakeElytra;
             default -> {
@@ -224,6 +228,13 @@ public class SpooferScreen extends Screen {
             case "Trail" -> { SpooferConfig.backTrail = !SpooferConfig.backTrail; PhantomConfig.save(); }
             case "Custom FOV" -> { SpooferConfig.customFovEnabled = !SpooferConfig.customFovEnabled; PhantomConfig.save(); }
             case "Custom Sky" -> { SpooferConfig.customSky = !SpooferConfig.customSky; PhantomConfig.save(); }
+            case "Custom Skin" -> {
+                SpooferConfig.customSkin = !SpooferConfig.customSkin;
+                if (MinecraftClient.getInstance().player != null) {
+                    MinecraftClient.getInstance().player.setInvisible(SpooferConfig.customSkin);
+                }
+                PhantomConfig.save();
+            }
             case "Spoofer" -> { SpooferConfig.enabled = !SpooferConfig.enabled; ConfigManager.save(); }
             case "Fake Elytra" -> { SpooferConfig.fakeElytra = !SpooferConfig.fakeElytra; ConfigManager.save(); }
             default -> {
@@ -258,6 +269,7 @@ public class SpooferScreen extends Screen {
             case "Butterfly Knife" -> 146;
             case "Custom FOV" -> 54;
             case "Custom Sky" -> (SpooferConfig.skyMode == 0) ? 104 : 32;
+            case "Custom Skin" -> 32;
             case "Hand Aura", "Floating Relics", "Trail" -> 26;
             case "Spoofer" -> 126;
             case "Fake Elytra" -> 32;
@@ -511,7 +523,6 @@ public class SpooferScreen extends Screen {
 
             drawButton(sx + 6, y, sw - 12, 18, "Test Spin", acc, 0xFF7C96FF, 0xFFFFFFFF, mx, my,
                     b -> { if (b == 0) PhantomVisuals.triggerButterflySpin(); });
-
         } else if ("Custom FOV".equals(m.name)) {
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
                     sx + 6, y + 11, "FOV", NanoVGRenderer.ALIGN_LEFT);
@@ -583,6 +594,106 @@ public class SpooferScreen extends Screen {
                 });
             }
 
+        } else if ("Custom Skin".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Model", NanoVGRenderer.ALIGN_LEFT);
+            int skinIdx = MathHelper.clamp(SpooferConfig.customSkinModel, 0, CustomSkinRenderer.SKIN_NAMES.length - 1);
+            drawButton(sx + sw - 82, y + 2, 76, 18, CustomSkinRenderer.SKIN_NAMES[skinIdx],
+                    0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my,
+                    b -> {
+                        if (b == 0) {
+                            SpooferConfig.customSkinModel = (SpooferConfig.customSkinModel + 1) % CustomSkinRenderer.SKIN_NAMES.length;
+                            PhantomConfig.save();
+                        }
+                    });
+
+        } else if ("Hand Aura".equals(m.name) || "Floating Relics".equals(m.name) || "Trail".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 8, COL_TEXT_DIM,
+                    sx + 6, y + 11, "Uses active Client Theme color", NanoVGRenderer.ALIGN_LEFT);
+        } else if ("Custom FOV".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "FOV", NanoVGRenderer.ALIGN_LEFT);
+            float fPlusX = sx + sw - 22;
+            float fMinusX = fPlusX - 58;
+            drawButton(fMinusX, y + 3, 16, 16, "-", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
+                if (b == 0) {
+                    SpooferConfig.customFovValue = Math.max(50.0f, SpooferConfig.customFovValue - 10.0f);
+                    PhantomConfig.save();
+                }
+            });
+            NanoVGRenderer.text(NanoVGRenderer.fontMed(), 9, COL_TEXT,
+                    fPlusX - 21, y + 11, Math.round(SpooferConfig.customFovValue) + "",
+                    NanoVGRenderer.ALIGN_CENTER);
+            drawButton(fPlusX, y + 3, 16, 16, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
+                if (b == 0) {
+                    SpooferConfig.customFovValue = Math.min(175.0f, SpooferConfig.customFovValue + 10.0f);
+                    PhantomConfig.save();
+                }
+            });
+            y += 24;
+
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Stretch", NanoVGRenderer.ALIGN_LEFT);
+            float stPlusX = sx + sw - 22;
+            float stMinusX = stPlusX - 58;
+            drawButton(stMinusX, y + 3, 16, 16, "-", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
+                if (b == 0) {
+                    SpooferConfig.fovStretch = Math.max(0.0f, Math.round((SpooferConfig.fovStretch - 0.1f) * 10f) / 10f);
+                    PhantomConfig.save();
+                }
+            });
+            NanoVGRenderer.text(NanoVGRenderer.fontMed(), 9, COL_TEXT,
+                    stPlusX - 21, y + 11, String.format(Locale.ROOT, "%.1fx", SpooferConfig.fovStretch),
+                    NanoVGRenderer.ALIGN_CENTER);
+            drawButton(stPlusX, y + 3, 16, 16, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
+                if (b == 0) {
+                    SpooferConfig.fovStretch = Math.min(1.5f, Math.round((SpooferConfig.fovStretch + 0.1f) * 10f) / 10f);
+                    PhantomConfig.save();
+                }
+            });
+
+        } else if ("Custom Sky".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Sky Mode", NanoVGRenderer.ALIGN_LEFT);
+            int skyIdx = MathHelper.clamp(SpooferConfig.skyMode, 0, PhantomVisuals.SKY_MODE_NAMES.length - 1);
+            drawButton(sx + sw - 74, y + 2, 68, 18, PhantomVisuals.SKY_MODE_NAMES[skyIdx],
+                    0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my,
+                    b -> {
+                        if (b == 0) {
+                            SpooferConfig.skyMode = (SpooferConfig.skyMode + 1) % PhantomVisuals.SKY_MODE_NAMES.length;
+                            PhantomConfig.save();
+                        }
+                    });
+            y += 24;
+
+            if (SpooferConfig.skyMode == 0) {
+                y = renderColorRow(sx, sw, y, "Top", SpooferConfig.skyColorTop, mx, my, col -> {
+                    SpooferConfig.skyColorTop = col;
+                    PhantomConfig.save();
+                });
+                y = renderColorRow(sx, sw, y, "Mid", SpooferConfig.skyColorMid, mx, my, col -> {
+                    SpooferConfig.skyColorMid = col;
+                    PhantomConfig.save();
+                });
+                renderColorRow(sx, sw, y, "Low", SpooferConfig.skyColorBot, mx, my, col -> {
+                    SpooferConfig.skyColorBot = col;
+                    PhantomConfig.save();
+                });
+            }
+
+        } else if ("Custom Skin".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Model", NanoVGRenderer.ALIGN_LEFT);
+            int skinIdx = MathHelper.clamp(SpooferConfig.customSkinModel, 0, CustomSkinRenderer.SKIN_NAMES.length - 1);
+            drawButton(sx + sw - 82, y + 2, 76, 18, CustomSkinRenderer.SKIN_NAMES[skinIdx],
+                    0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my,
+                    b -> {
+                        if (b == 0) {
+                            SpooferConfig.customSkinModel = (SpooferConfig.customSkinModel + 1) % CustomSkinRenderer.SKIN_NAMES.length;
+                            PhantomConfig.save();
+                        }
+                    });
+
         } else if ("Hand Aura".equals(m.name) || "Floating Relics".equals(m.name) || "Trail".equals(m.name)) {
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 8, COL_TEXT_DIM,
                     sx + 6, y + 11, "Uses active Client Theme color", NanoVGRenderer.ALIGN_LEFT);
@@ -625,7 +736,6 @@ public class SpooferScreen extends Screen {
                         e.visible ? "Drag the HUD on screen to move it" : "Turn this module on to move it",
                         NanoVGRenderer.ALIGN_LEFT);
             }
-
         } else if ("Theme".equals(m.name)) {
             int colW = (sw - 18) / 2;
             for (int i = 0; i < THEME_NAMES.length; i++) {
@@ -763,7 +873,6 @@ public class SpooferScreen extends Screen {
         }
         ConfigManager.save();
     }
-
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         double rawX = click.x(), rawY = click.y();
