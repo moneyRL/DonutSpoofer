@@ -3,8 +3,10 @@ package com.donutspoofer.mixin;
 import com.donutspoofer.SpooferConfig;
 import com.donutspoofer.ui.CustomSkinRenderer;
 import com.donutspoofer.ui.PhantomVisuals;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
@@ -33,13 +35,15 @@ public abstract class HeldItemRendererMixin {
         ItemStack stack,
         float equipProgress,
         MatrixStack matrices,
-        VertexConsumerProvider vertexConsumers,
+        OrderedRenderCommandQueue commandQueue,
         int light,
         CallbackInfo ci
     ) {
         if (hand != Hand.MAIN_HAND) return;
 
-        // 1. Custom Skin: Any Sword becomes Tung Tung Tung Sahur's 3D Wooden Bat with a top-to-bottom slam!
+        VertexConsumerProvider.Immediate vertexConsumers =
+            MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+
         if (SpooferConfig.customSkin && stack.isIn(ItemTags.SWORDS)) {
             CustomSkinRenderer.renderFirstPersonBat(matrices, vertexConsumers, swingProgress, equipProgress, light);
             if (SpooferConfig.handAura) {
@@ -49,7 +53,6 @@ public abstract class HeldItemRendererMixin {
             return;
         }
 
-        // 2. Butterfly Knife replacement
         if (SpooferConfig.butterflyKnife) {
             if (SpooferConfig.butterflyAlwaysShow || PhantomVisuals.getSpinProgress() >= 0.0f) {
                 PhantomVisuals.renderFirstPersonButterflyKnife(matrices, vertexConsumers, tickProgress);
@@ -61,7 +64,6 @@ public abstract class HeldItemRendererMixin {
             }
         }
 
-        // 3. Hand Aura on normal items
         if (SpooferConfig.handAura) {
             PhantomVisuals.renderFirstPersonHandAura(matrices, vertexConsumers);
         }
@@ -74,7 +76,7 @@ public abstract class HeldItemRendererMixin {
     )
     private void onRenderEmptyHand(
         MatrixStack matrices,
-        VertexConsumerProvider vertexConsumers,
+        OrderedRenderCommandQueue commandQueue,
         int light,
         float equipProgress,
         float swingProgress,
@@ -82,6 +84,9 @@ public abstract class HeldItemRendererMixin {
         CallbackInfo ci
     ) {
         if (arm != Arm.RIGHT) return;
+
+        VertexConsumerProvider.Immediate vertexConsumers =
+            MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
 
         if (SpooferConfig.butterflyKnife && (SpooferConfig.butterflyAlwaysShow || PhantomVisuals.getSpinProgress() >= 0.0f)) {
             PhantomVisuals.renderFirstPersonButterflyKnife(matrices, vertexConsumers, 0.0f);
@@ -97,4 +102,3 @@ public abstract class HeldItemRendererMixin {
         }
     }
 }
-
