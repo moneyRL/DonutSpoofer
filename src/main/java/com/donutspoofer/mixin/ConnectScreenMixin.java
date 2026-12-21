@@ -26,15 +26,19 @@ public abstract class ConnectScreenMixin extends Screen {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void onRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        // Show the Lumen loading screen immediately and smoothly count up to 75% during server handshake
-        LumenLoadingRenderer.renderLoadingScreen(context, this.width, this.height, 0.75f);
+        LumenLoadingRenderer.renderLoadingScreen(context, this.width, this.height, 0.78f);
 
-        // Keep only the Cancel button visible and clickable at the bottom
+        // Move the Cancel button to a small clean pill in the bottom-right corner
         for (Element child : this.children()) {
             if (child instanceof ClickableWidget widget) {
+                widget.setWidth(74);
+                widget.setHeight(18);
+                widget.setX(this.width - 86);
+                widget.setY(this.height - 28);
                 widget.render(context, mouseX, mouseY, delta);
             }
         }
         ci.cancel();
     }
 }
+
