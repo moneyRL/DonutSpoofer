@@ -89,8 +89,7 @@ public final class PhantomVisuals {
         }
 
         if (SpooferConfig.butterflyKnife && mc.currentScreen == null && SpooferConfig.butterflySpinKey > 0) {
-            long handle = mc.getWindow().getHandle();
-            boolean isDown = InputUtil.isKeyPressed(handle, SpooferConfig.butterflySpinKey);
+            boolean isDown = InputUtil.isKeyPressed(mc.getWindow(), SpooferConfig.butterflySpinKey);
             if (isDown && !spinKeyWasDown) {
                 triggerButterflySpin();
             }
