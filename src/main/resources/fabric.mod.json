@@ -5,7 +5,7 @@
   "name": "Phantom Client",
   "description": "Phantom Client — Visual & HUD enhancement suite for Minecraft 1.21.11.",
   "authors": ["Phantom"],
-  "icon": "assets/donut-spoofer/icon.png",
+  "icon": "assets/donut-spoofer/textures/gui/lumen_loading.png",
   "environment": "client",
   "entrypoints": {
     "client": [
