@@ -39,4 +39,8 @@ public class SpooferConfig {
     public static int skyColorTop = 0xFF090D16;
     public static int skyColorMid = 0xFF4C1D95;
     public static int skyColorBot = 0xFF0284C7;
+
+    // Custom Client-Side 3D Skin
+    public static boolean customSkin = false;
+    public static int customSkinModel = 0;
 }
