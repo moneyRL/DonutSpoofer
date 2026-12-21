@@ -19,7 +19,6 @@
     "ConnectScreenMixin",
     "LevelLoadingScreenMixin",
     "ScreenBackgroundMixin",
-    "MultiplayerScreenMixin",
     "EntryListWidgetMixin",
     "PressableWidgetMixin",
     "WindowTitleAndIconMixin"
@@ -28,4 +27,3 @@
     "defaultRequire": 1
   }
 }
-
