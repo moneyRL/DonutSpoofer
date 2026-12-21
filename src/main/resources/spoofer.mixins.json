@@ -24,7 +24,8 @@
     "WindowTitleAndIconMixin",
     "HeldItemRendererMixin",
     "KeyboardMixin",
-    "FovModifierMixin"
+    "FovModifierMixin",
+    "SkyRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
