@@ -117,7 +117,7 @@ public final class PhantomVisuals {
             if (SpooferConfig.customSky) {
                 renderCustomSkyInSkyPass(MinecraftClient.getInstance().gameRenderer.getCamera());
             }
-            renderWorldEffects(ctx.consumers());
+            renderWorldEffects(ctx.matrices(), ctx.consumers());
         });
     }
 
@@ -561,7 +561,7 @@ public final class PhantomVisuals {
 
         consumers.draw(quadLayer);
     }
-    private static void renderWorldEffects(VertexConsumerProvider consumers) {
+    private static void renderWorldEffects(MatrixStack ctxMatrices, VertexConsumerProvider consumers) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null || consumers == null) return;
         if (!SpooferConfig.backTrail && !SpooferConfig.handAura && !SpooferConfig.floatingRelics && !SpooferConfig.customSkin) return;
@@ -572,22 +572,20 @@ public final class PhantomVisuals {
         float camPitch = camera.getPitch();
         boolean isFirstPerson = mc.options.getPerspective() == Perspective.FIRST_PERSON;
 
+        if (SpooferConfig.customSkin && !isFirstPerson && ctxMatrices != null) {
+            float td = mc.getRenderTickCounter().getTickProgress(true);
+            Vec3d playerPos = mc.player.getLerpedPos(td);
+            ctxMatrices.push();
+            ctxMatrices.translate(playerPos.x - camPos.x, playerPos.y - camPos.y, playerPos.z - camPos.z);
+            int light = mc.getEntityRenderDispatcher().getLight(mc.player, td);
+            CustomSkinRenderer.renderCustomPlayer(mc.player, td, ctxMatrices, consumers, light);
+            ctxMatrices.pop();
+        }
+
         MatrixStack worldMatrices = new MatrixStack();
         worldMatrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camPitch));
         worldMatrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camYaw + 180.0f));
         worldMatrices.translate(-camPos.x, -camPos.y, -camPos.z);
-
-        if (SpooferConfig.customSkin && !isFirstPerson) {
-            float td = mc.getRenderTickCounter().getTickProgress(true);
-            double px = MathHelper.lerp(td, mc.player.lastX, mc.player.getX());
-            double py = MathHelper.lerp(td, mc.player.lastY, mc.player.getY());
-            double pz = MathHelper.lerp(td, mc.player.lastZ, mc.player.getZ());
-            worldMatrices.push();
-            worldMatrices.translate(px, py, pz);
-            int light = mc.getEntityRenderDispatcher().getLight(mc.player, td);
-            CustomSkinRenderer.renderCustomPlayer(mc.player, td, worldMatrices, consumers, light);
-            worldMatrices.pop();
-        }
 
         Matrix4f mat = worldMatrices.peek().getPositionMatrix();
         long now = System.currentTimeMillis();
