@@ -13,7 +13,7 @@ public final class DiscordRpcManager {
     private DiscordRpcManager() {}
 
     // Replace with your Application ID from https://discord.com
-    private static final String CLIENT_ID = "1584580938497794139";
+    private static final String CLIENT_ID = "1584583429813698644";
 
     private static RandomAccessFile pipe = null;
     private static long startTimestampSec = System.currentTimeMillis() / 1000L;
