@@ -15,7 +15,6 @@ public final class BasicHuds {
         int innerW = fontW + padX * 2;
         int innerH = mc.textRenderer.fontHeight + padY * 2;
 
-        // Size on screen (after scaling) so dragging and outlines match
         e.w = Math.round(innerW * e.scale);
         e.h = Math.round(innerH * e.scale);
 
@@ -42,7 +41,7 @@ public final class BasicHuds {
             if (!visible) return;
             MinecraftClient mc = MinecraftClient.getInstance();
             String name = mc.getSession().getUsername();
-            drawBox(this, ctx, mc, "Lumen - " + name, UiConfig.theme().accent & 0xFFFFFF);
+            drawBox(this, ctx, mc, "Phantom - " + name, UiConfig.theme().accent & 0xFFFFFF);
         }
     }
 
