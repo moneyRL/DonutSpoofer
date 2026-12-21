@@ -31,20 +31,24 @@ public abstract class WindowTitleAndIconMixin {
 
     @Inject(method = "updateWindowTitle", at = @At("TAIL"))
     private void onUpdateWindowTitle(CallbackInfo ci) {
-        try (InputStream stream = WindowTitleAndIconMixin.class.getResourceAsStream("/assets/donut-spoofer/icon.png")) {
+        try (InputStream stream = WindowTitleAndIconMixin.class.getResourceAsStream("/assets/donut-spoofer/textures/gui/lumen_loading.png")) {
             if (stream == null) return;
-            BufferedImage img = ImageIO.read(stream);
-            if (img == null) return;
+            BufferedImage fullImg = ImageIO.read(stream);
+            if (fullImg == null) return;
 
-            int w = img.getWidth();
-            int h = img.getHeight();
-            int[] pixels = new int[w * h];
-            img.getRGB(0, 0, w, h, pixels, 0, w);
+            // Center-crop a square around your crystal emblem so the taskbar icon isn't stretched
+            int size = Math.min(fullImg.getWidth(), fullImg.getHeight()) / 2;
+            int startX = (fullImg.getWidth() - size) / 2;
+            int startY = (fullImg.getHeight() - size) / 2;
+            BufferedImage img = fullImg.getSubimage(startX, startY, size, size);
 
-            ByteBuffer buffer = MemoryUtil.memAlloc(w * h * 4);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int argb = pixels[y * w + x];
+            int[] pixels = new int[size * size];
+            img.getRGB(0, 0, size, size, pixels, 0, size);
+
+            ByteBuffer buffer = MemoryUtil.memAlloc(size * size * 4);
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    int argb = pixels[y * size + x];
                     buffer.put((byte) ((argb >> 16) & 0xFF));
                     buffer.put((byte) ((argb >> 8) & 0xFF));
                     buffer.put((byte) (argb & 0xFF));
@@ -55,7 +59,7 @@ public abstract class WindowTitleAndIconMixin {
 
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 GLFWImage.Buffer icons = GLFWImage.malloc(1, stack);
-                icons.position(0).width(w).height(h).pixels(buffer);
+                icons.position(0).width(size).height(size).pixels(buffer);
                 GLFW.glfwSetWindowIcon(this.window.getHandle(), icons);
             }
             MemoryUtil.memFree(buffer);
