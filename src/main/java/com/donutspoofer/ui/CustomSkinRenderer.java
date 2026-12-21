@@ -46,6 +46,47 @@ public final class CustomSkinRenderer {
             System.err.println("[Phantom] Failed to load Tung Tung Sahur texture: " + e);
         }
     }
+    public static void renderFirstPersonBat(
+        MatrixStack matrices,
+        VertexConsumerProvider consumers,
+        float swingProgress,
+        float equipProgress,
+        int light
+    ) {
+        ensureTextureLoaded();
+        if (!tungTextureLoaded) return;
+
+        RenderLayer layer = RenderLayers.entityCutoutNoCull(TUNG_TEX_ID);
+        VertexConsumer vc = consumers.getBuffer(layer);
+
+        matrices.push();
+        matrices.translate(0.44f, -0.36f - equipProgress * 0.45f, -0.68f);
+
+        if (swingProgress > 0.0f) {
+            float slam = MathHelper.sin(swingProgress * (float) Math.PI);
+            matrices.translate(0.0f, 0.24f * MathHelper.sin(swingProgress * (float) Math.PI * 0.5f) - 0.32f * slam, -0.18f * slam);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-115.0f * slam));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(12.0f * slam));
+        }
+
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-75.0f));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(62.0f));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-10.0f));
+
+        float s = 0.042f;
+        matrices.scale(s, s, s);
+        matrices.translate(-6.0f, -15.25f, 1.5f);
+
+        drawTexturedCube(matrices, vc, 5.25f, 14.5f, -6.25f, 6.75f, 16.0f, 6.25f,
+            32, 57, 34, 59, 37, 13, 50, 15, 34, 57, 36, 59, 37, 15, 50, 17, 10, 38, 12, 51, 12, 38, 14, 51, light);
+        drawTexturedCube(matrices, vc, 4.75f, 14.0f, -12.25f, 7.25f, 16.5f, -6.25f,
+            53, 33, 56, 36, 42, 32, 48, 35, 53, 45, 56, 48, 42, 35, 48, 38, 33, 42, 36, 48, 42, 38, 45, 44, light);
+        drawTexturedCube(matrices, vc, 4.25f, 13.5f, -27.75f, 7.75f, 17.0f, -12.25f,
+            46, 8, 50, 12, 20, 28, 36, 32, 14, 46, 18, 50, 30, 0, 46, 4, 30, 4, 34, 20, 20, 32, 24, 48, light);
+
+        matrices.pop();
+        if (consumers instanceof VertexConsumerProvider.Immediate imm) imm.draw(layer);
+    }
     public static void renderCustomPlayer(
         AbstractClientPlayerEntity player,
         float tickDelta,
@@ -87,7 +128,6 @@ public final class CustomSkinRenderer {
                 18, 46, 20, 48, 0, 0, 1, 2, 26, 52, 28, 54, 0, 0, 1, 2, 0, 0, 2, 1, 0, 0, 2, 1, light);
             drawTexturedCube(matrices, vc, 1.5f, 40.75f, -6.05f, 3.5f, 42.75f, -6.02f,
                 18, 46, 20, 48, 0, 0, 1, 2, 26, 52, 28, 54, 0, 0, 1, 2, 0, 0, 2, 1, 0, 0, 2, 1, light);
-
             matrices.push();
             matrices.translate(-2.5f, 19.75f, -1.0f);
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(walkCycle * 34.0f));
