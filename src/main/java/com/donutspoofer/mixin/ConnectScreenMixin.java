@@ -26,10 +26,10 @@ public abstract class ConnectScreenMixin extends Screen {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void onRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        // Stage 1: Show the pre-loading eclipse background while handshaking with DonutSMP
-        LumenLoadingRenderer.renderMenuBackground(context, this.width, this.height);
+        // Show the Lumen loading screen immediately and smoothly count up to 75% during server handshake
+        LumenLoadingRenderer.renderLoadingScreen(context, this.width, this.height, 0.75f);
 
-        // Keep only the Cancel button visible and clickable
+        // Keep only the Cancel button visible and clickable at the bottom
         for (Element child : this.children()) {
             if (child instanceof ClickableWidget widget) {
                 widget.render(context, mouseX, mouseY, delta);
