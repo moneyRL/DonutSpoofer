@@ -261,7 +261,7 @@ public class SpooferScreen extends Screen {
 
     private int settingsHeight(String mod) {
         switch (mod) {
-            case "Butterfly Knife": return 74;
+            case "Butterfly Knife": return 98;
             case "Hand Aura":
             case "Body Glint":
             case "Trail": return 26;
@@ -440,6 +440,19 @@ public class SpooferScreen extends Screen {
         int acc = accent();
 
         if ("Butterfly Knife".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Skin", NanoVGRenderer.ALIGN_LEFT);
+            int skinIdx = Math.max(0, Math.min(PhantomVisuals.KNIFE_SKIN_NAMES.length - 1, SpooferConfig.butterflySkin));
+            drawButton(sx + sw - 74, y + 2, 68, 18, PhantomVisuals.KNIFE_SKIN_NAMES[skinIdx],
+                    0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my,
+                    b -> {
+                        if (b == 0) {
+                            SpooferConfig.butterflySkin = (SpooferConfig.butterflySkin + 1) % PhantomVisuals.KNIFE_SKIN_NAMES.length;
+                            ConfigManager.save();
+                        }
+                    });
+            y += 24;
+
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
                     sx + 6, y + 11, "Spin Key", NanoVGRenderer.ALIGN_LEFT);
             String bindText = bindingButterflyKey ? "Press key..." : keyName(SpooferConfig.butterflySpinKey);
