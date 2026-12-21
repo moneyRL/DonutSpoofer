@@ -25,6 +25,7 @@ public abstract class SkyRendererMixin {
         CallbackInfo ci
     ) {
         if (!SpooferConfig.customSky) return;
+        if (fogCallback != null) fogCallback.run();
         PhantomVisuals.renderCustomSkyInSkyPass(camera);
         ci.cancel();
     }
