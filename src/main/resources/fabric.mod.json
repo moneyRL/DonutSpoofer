@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "donut-spoofer",
   "version": "1.0.0",
-  "name": "DonutSMP Scoreboard Spoofer",
-  "description": "Client-side scoreboard spoofer for DonutSMP.",
-  "authors": ["You"],
+  "name": "Phantom Client",
+  "description": "Phantom Client — Visual & HUD enhancement suite for Minecraft 1.21.11.",
+  "authors": ["Phantom"],
+  "icon": "assets/donut-spoofer/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
