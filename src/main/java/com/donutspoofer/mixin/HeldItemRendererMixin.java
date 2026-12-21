@@ -4,6 +4,7 @@ import com.donutspoofer.SpooferConfig;
 import com.donutspoofer.ui.PhantomVisuals;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -18,8 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HeldItemRenderer.class)
 public abstract class HeldItemRendererMixin {
 
-    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
-    private void onRenderFirstPersonItem(
+    @Inject(method = "renderFirstPersonItem", at = @At("TAIL"))
+    private void onRenderFirstPersonItemTail(
         AbstractClientPlayerEntity player,
         float tickDelta,
         float pitch,
@@ -32,15 +33,16 @@ public abstract class HeldItemRendererMixin {
         int light,
         CallbackInfo ci
     ) {
-        if (SpooferConfig.butterflyKnife && hand == Hand.MAIN_HAND && player.getMainArm() == Arm.RIGHT) {
-            if (item.isEmpty() || SpooferConfig.butterflyAlwaysShow) {
-                PhantomVisuals.renderFirstPersonButterflyKnife(
-                    matrices,
-                    MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers(),
-                    tickDelta
-                );
-                ci.cancel();
-            }
+        if (hand != Hand.MAIN_HAND || player.getMainArm() != Arm.RIGHT) return;
+
+        VertexConsumerProvider consumers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+
+        if (SpooferConfig.butterflyKnife && (item.isEmpty() || SpooferConfig.butterflyAlwaysShow)) {
+            PhantomVisuals.renderFirstPersonButterflyKnife(matrices, consumers, tickDelta);
+        }
+
+        if (SpooferConfig.handAura) {
+            PhantomVisuals.renderFirstPersonHandAura(matrices, consumers);
         }
     }
 }
