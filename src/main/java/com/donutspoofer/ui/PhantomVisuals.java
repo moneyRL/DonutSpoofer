@@ -1,19 +1,13 @@
 package com.donutspoofer.ui;
 
 import com.donutspoofer.SpooferConfig;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
@@ -114,7 +108,7 @@ public final class PhantomVisuals {
         long now = System.currentTimeMillis();
         int accent = UiConfig.theme().accent | 0xFF000000;
 
-        // 1. Update 4-Line Die-Dot Trail behind player's back (tracks sprinting, turning, and jumping)
+        // 1. Update 4-Line Die-Dot Trail behind player's back
         if (SpooferConfig.backTrail) {
             float bodyYawRad = (float) Math.toRadians(player.bodyYaw);
             Vec3d backDir = new Vec3d(Math.sin(bodyYawRad), 0.0, -Math.cos(bodyYawRad));
@@ -238,7 +232,8 @@ public final class PhantomVisuals {
         }
 
         matrices.scale(0.42f, 0.42f, 0.42f);
-        VertexConsumer vc = consumers.getBuffer(RenderLayers.debugQuads());
+        RenderLayer layer = RenderLayers.debugQuads();
+        VertexConsumer vc = consumers.getBuffer(layer);
 
         // Curved Blade
         drawBox(matrices, vc, -0.025f, 0.05f, -0.012f, 0.025f, 0.62f, 0.012f, bladeMain);
@@ -268,12 +263,11 @@ public final class PhantomVisuals {
         matrices.pop();
 
         matrices.pop();
+        if (consumers instanceof VertexConsumerProvider.Immediate imm) {
+            imm.draw(layer);
+        }
     }
 
-    /**
-     * Direct world-space rendering via Tessellator/BufferRenderer so Trail, Hand Aura,
-     * and Body Glint always render visibly on top of world geometry without getting culled.
-     */
     public static void renderWorldEffectsDirect(float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null) return;
@@ -293,12 +287,9 @@ public final class PhantomVisuals {
         long now = System.currentTimeMillis();
         int accent = UiConfig.theme().accent | 0xFF000000;
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
-        RenderSystem.setShader(RenderPipelines.POSITION_COLOR);
-
-        BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        VertexConsumerProvider.Immediate consumers = mc.getBufferBuilders().getEntityVertexConsumers();
+        RenderLayer layer = RenderLayers.debugQuads();
+        VertexConsumer buffer = consumers.getBuffer(layer);
         boolean hasVertices = false;
 
         // 1. 4-line dice-dot ([::]) Catmull-Rom curved trail
@@ -317,7 +308,7 @@ public final class PhantomVisuals {
 
                 Vec3d[] p0 = smoothPath.get(i);
                 Vec3d[] p1 = smoothPath.get(i + 1);
-                float coreRadius = 0.014f + progress * 0.011f;
+                float coreRadius = 0.015f + progress * 0.012f;
                 float glowRadius = coreRadius * 2.5f;
 
                 for (int dot = 0; dot < 4; dot++) {
@@ -357,16 +348,9 @@ public final class PhantomVisuals {
         }
 
         if (hasVertices) {
-            var built = buffer.endNullable();
-            if (built != null) {
-                BufferRenderer.drawWithGlobalProgram(built);
-            }
+            consumers.draw(layer);
         }
-
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
     }
-
     private static List<Vec3d[]> buildCatmullRomPath(List<TrailSample> raw, int subdivisions) {
         List<Vec3d[]> out = new ArrayList<>();
         int n = raw.size();
