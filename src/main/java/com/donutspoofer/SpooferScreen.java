@@ -255,7 +255,7 @@ public class SpooferScreen extends Screen {
 
     private int settingsHeight(String mod) {
         return switch (mod) {
-            case "Butterfly Knife" -> 122;
+            case "Butterfly Knife" -> 146;
             case "Custom FOV" -> 54;
             case "Custom Sky" -> (SpooferConfig.skyMode == 0) ? 104 : 32;
             case "Hand Aura", "Floating Relics", "Trail" -> 26;
@@ -462,6 +462,27 @@ public class SpooferScreen extends Screen {
             drawButton(sPlusX, y + 3, 16, 16, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
                 if (b == 0) {
                     SpooferConfig.butterflySpeed = Math.min(2.5f, Math.round((SpooferConfig.butterflySpeed + 0.2f) * 10f) / 10f);
+                    PhantomConfig.save();
+                }
+            });
+            y += 24;
+
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Size", NanoVGRenderer.ALIGN_LEFT);
+            float szPlusX = sx + sw - 22;
+            float szMinusX = szPlusX - 54;
+            drawButton(szMinusX, y + 3, 16, 16, "-", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
+                if (b == 0) {
+                    SpooferConfig.butterflyScale = Math.max(0.4f, Math.round((SpooferConfig.butterflyScale - 0.1f) * 10f) / 10f);
+                    PhantomConfig.save();
+                }
+            });
+            NanoVGRenderer.text(NanoVGRenderer.fontMed(), 9, COL_TEXT,
+                    szPlusX - 19, y + 11, String.format(Locale.ROOT, "%.1fx", SpooferConfig.butterflyScale),
+                    NanoVGRenderer.ALIGN_CENTER);
+            drawButton(szPlusX, y + 3, 16, 16, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
+                if (b == 0) {
+                    SpooferConfig.butterflyScale = Math.min(1.6f, Math.round((SpooferConfig.butterflyScale + 0.1f) * 10f) / 10f);
                     PhantomConfig.save();
                 }
             });
