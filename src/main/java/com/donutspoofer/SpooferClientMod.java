@@ -1,6 +1,8 @@
 package com.donutspoofer;
 
 import com.donutspoofer.ui.ClickGuiIntegration;
+import com.donutspoofer.ui.PhantomConfig;
+import com.donutspoofer.ui.PhantomVisuals;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -12,8 +14,10 @@ public class SpooferClientMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ConfigManager.load();
+        PhantomConfig.load();
         ElytraTooltipHandler.register();
         ClickGuiIntegration.register();
+        PhantomVisuals.register();
 
         KeyBinding openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.donutspoofer.open_menu",
