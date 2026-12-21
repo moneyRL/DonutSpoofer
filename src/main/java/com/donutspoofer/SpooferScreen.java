@@ -3,6 +3,7 @@ package com.donutspoofer;
 import com.donutspoofer.ui.HudEditorScreen;
 import com.donutspoofer.ui.HudElement;
 import com.donutspoofer.ui.NanoVGRenderer;
+import com.donutspoofer.ui.PhantomVisuals;
 import com.donutspoofer.ui.UiConfig;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -27,13 +28,14 @@ public class SpooferScreen extends Screen {
     }
 
     private static final class Panel {
+        final String id;
         String title;
         int x, y;
         final int width = 140;
         Mod[] mods;
+        Panel(String id) { this.id = id; }
     }
 
-    // A clickable rectangle. Rebuilt every frame while drawing.
     private static final class Region {
         final float x, y, w, h;
         final IntConsumer action;
@@ -46,22 +48,21 @@ public class SpooferScreen extends Screen {
         }
     }
 
-    // Menu space = real screen position divided by the menu scale
     private final List<Region> regions = new ArrayList<>();
-    // Real screen space (used for the HUD you are moving)
     private Region hudRegion = null;
 
     private Panel[] panels;
     private String expandedModule = null;
     private String activeInput = null;
     private String inputBuffer = "";
+    private boolean bindingButterflyKey = false;
 
     private Panel draggingPanel;
     private int dragOffsetX, dragOffsetY;
     private HudElement draggingHud;
     private int hudDragOffX, hudDragOffY;
-    private double clickX, clickY;       // menu space
-    private double rawClickX, rawClickY; // real screen space
+    private double clickX, clickY;
+    private double rawClickX, rawClickY;
 
     private static final int COL_BG           = 0xEB14161B;
     private static final int COL_HEADER       = 0xFA0F1115;
@@ -81,22 +82,26 @@ public class SpooferScreen extends Screen {
     };
 
     public SpooferScreen() {
-        super(Text.literal("Lumen Client"));
+        super(Text.literal("Phantom Client"));
     }
 
     @Override
     protected void init() {
         super.init();
         panels = new Panel[] {
-                makePanel("Visual", 12, 30, new Mod[]{
+                makePanel("panel_visual", "Visual", 12, 30, new Mod[]{
+                        new Mod("Butterfly Knife", true),
+                        new Mod("Hand Aura", true),
+                        new Mod("Body Glint", true),
+                        new Mod("Trail", true),
                         new Mod("Spoofer", true),
                         new Mod("Fake Elytra", true)
                 }),
-                makePanel("HUD", 160, 30, new Mod[]{
+                makePanel("panel_hud", "HUD", 160, 30, new Mod[]{
                         new Mod("Watermark", true),
                         new Mod("Coords", true)
                 }),
-                makePanel("Client", 308, 30, new Mod[]{
+                makePanel("panel_client", "Client", 308, 30, new Mod[]{
                         new Mod("Theme", false),
                         new Mod("Settings", false)
                 })
@@ -104,10 +109,35 @@ public class SpooferScreen extends Screen {
         UiConfig.theme().accent = accent();
     }
 
-    private Panel makePanel(String title, int x, int y, Mod[] mods) {
-        Panel p = new Panel();
-        p.title = title; p.x = x; p.y = y; p.mods = mods;
+    private Panel makePanel(String id, String title, int defaultX, int defaultY, Mod[] mods) {
+        Panel p = new Panel(id);
+        p.title = title;
+        p.mods = mods;
+
+        UiConfig.HudState saved = UiConfig.getHud(id);
+        if (saved.w == 140) {
+            p.x = saved.x;
+            p.y = saved.y;
+        } else {
+            p.x = defaultX;
+            p.y = defaultY;
+            saved.x = defaultX;
+            saved.y = defaultY;
+            saved.w = 140;
+            UiConfig.save();
+        }
         return p;
+    }
+
+    private void savePanelPositions() {
+        if (panels == null) return;
+        for (Panel p : panels) {
+            UiConfig.HudState st = UiConfig.getHud(p.id);
+            st.x = p.x;
+            st.y = p.y;
+            st.w = 140;
+        }
+        UiConfig.save();
     }
 
     private void layoutPanels() {
@@ -116,11 +146,8 @@ public class SpooferScreen extends Screen {
             panels[i].x = 12 + i * 148;
             panels[i].y = 30;
         }
+        savePanelPositions();
     }
-
-    // ---------------------------------------------------------------
-    // Helpers
-    // ---------------------------------------------------------------
 
     private float ui() {
         float s = UiConfig.getHud("menu").scale;
@@ -163,9 +190,12 @@ public class SpooferScreen extends Screen {
         if (expandedModule == null) return null;
         return findHud(hudId(expandedModule));
     }
-
     private boolean isOn(String mod) {
         switch (mod) {
+            case "Butterfly Knife": return SpooferConfig.butterflyKnife;
+            case "Hand Aura": return SpooferConfig.handAura;
+            case "Body Glint": return SpooferConfig.bodyGlint;
+            case "Trail": return SpooferConfig.backTrail;
             case "Spoofer": return SpooferConfig.enabled;
             case "Fake Elytra": return SpooferConfig.fakeElytra;
             default: {
@@ -177,6 +207,22 @@ public class SpooferScreen extends Screen {
 
     private void toggle(String mod) {
         switch (mod) {
+            case "Butterfly Knife":
+                SpooferConfig.butterflyKnife = !SpooferConfig.butterflyKnife;
+                ConfigManager.save();
+                break;
+            case "Hand Aura":
+                SpooferConfig.handAura = !SpooferConfig.handAura;
+                ConfigManager.save();
+                break;
+            case "Body Glint":
+                SpooferConfig.bodyGlint = !SpooferConfig.bodyGlint;
+                ConfigManager.save();
+                break;
+            case "Trail":
+                SpooferConfig.backTrail = !SpooferConfig.backTrail;
+                ConfigManager.save();
+                break;
             case "Spoofer":
                 SpooferConfig.enabled = !SpooferConfig.enabled;
                 ConfigManager.save();
@@ -199,6 +245,7 @@ public class SpooferScreen extends Screen {
     private void toggleExpanded(String name) {
         expandedModule = name.equals(expandedModule) ? null : name;
         activeInput = null;
+        bindingButterflyKey = false;
     }
 
     private void onRowClick(Mod m, int button) {
@@ -214,6 +261,10 @@ public class SpooferScreen extends Screen {
 
     private int settingsHeight(String mod) {
         switch (mod) {
+            case "Butterfly Knife": return 74;
+            case "Hand Aura":
+            case "Body Glint":
+            case "Trail": return 26;
             case "Spoofer": return 126;
             case "Fake Elytra": return 32;
             case "Watermark":
@@ -247,9 +298,20 @@ public class SpooferScreen extends Screen {
         UiConfig.save();
     }
 
-    // ---------------------------------------------------------------
-    // Drawing
-    // ---------------------------------------------------------------
+    private static String keyName(int keyCode) {
+        if (keyCode <= 0) return "NONE";
+        String name = GLFW.glfwGetKeyName(keyCode, 0);
+        if (name != null) return name.toUpperCase(Locale.ROOT);
+        return switch (keyCode) {
+            case GLFW.GLFW_KEY_SPACE -> "SPACE";
+            case GLFW.GLFW_KEY_LEFT_SHIFT -> "LSHIFT";
+            case GLFW.GLFW_KEY_RIGHT_SHIFT -> "RSHIFT";
+            case GLFW.GLFW_KEY_LEFT_CONTROL -> "LCTRL";
+            case GLFW.GLFW_KEY_LEFT_ALT -> "LALT";
+            case GLFW.GLFW_KEY_TAB -> "TAB";
+            default -> "KEY " + keyCode;
+        };
+    }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
@@ -264,7 +326,6 @@ public class SpooferScreen extends Screen {
         try {
             NanoVGRenderer.roundedRect(0, 0, this.width, this.height, 0f, 0xAA000000);
 
-            // Outline + drag area for the HUD whose settings are open (real screen space)
             final HudElement target = expandedHud();
             if (target != null && target.w > 0) {
                 hudRegion = new Region(target.x, target.y, target.w, target.h, b -> {
@@ -276,7 +337,7 @@ public class SpooferScreen extends Screen {
 
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 9, 0x80FFFFFF,
                     10, this.height - 12,
-                    "Lumen Client   |   Left-click: on/off   |   Right-click: settings",
+                    "Phantom Client   |   Left-click: on/off   |   Right-click: settings",
                     NanoVGRenderer.ALIGN_LEFT);
 
             NanoVGRenderer.pushScale(s);
@@ -299,9 +360,7 @@ public class SpooferScreen extends Screen {
                 p.x + 10, p.y + 12, p.title, NanoVGRenderer.ALIGN_LEFT);
         NanoVGRenderer.roundedRect(p.x + p.width - 14, p.y + 11, 8, 1.5f, 0.75f, 0xCCFFFFFF);
 
-        // The whole panel swallows clicks so nothing underneath reacts
         regions.add(new Region(p.x, p.y, p.width, h, b -> {}));
-        // Header: drag the panel
         regions.add(new Region(p.x, p.y, p.width, 22, b -> {
             if (b == 0) {
                 draggingPanel = p;
@@ -353,7 +412,6 @@ public class SpooferScreen extends Screen {
 
         regions.add(new Region(p.x + 2, rowY, p.width - 4, 22, b -> onRowClick(m, b)));
     }
-
     private void drawPill(float x, float y, boolean on) {
         float pillW = 20, pillH = 10;
         NanoVGRenderer.roundedRect(x, y, pillW, pillH, pillH / 2f, on ? accent() : 0xFF373B47);
@@ -381,7 +439,38 @@ public class SpooferScreen extends Screen {
         int y = rowY + 4;
         int acc = accent();
 
-        if ("Spoofer".equals(m.name)) {
+        if ("Butterfly Knife".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Spin Key", NanoVGRenderer.ALIGN_LEFT);
+            String bindText = bindingButterflyKey ? "Press key..." : keyName(SpooferConfig.butterflySpinKey);
+            drawButton(sx + sw - 58, y + 2, 52, 18, bindText,
+                    bindingButterflyKey ? acc : 0xFF1F2430,
+                    0xFF2A2F3B,
+                    bindingButterflyKey ? 0xFF101014 : COL_TEXT, mx, my,
+                    b -> {
+                        if (b == 0) bindingButterflyKey = !bindingButterflyKey;
+                    });
+            y += 24;
+
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Always visible", NanoVGRenderer.ALIGN_LEFT);
+            drawPill(sx + sw - 26, y + 6, SpooferConfig.butterflyAlwaysShow);
+            regions.add(new Region(sx + 2, y, sw - 4, 22, b -> {
+                if (b == 0) {
+                    SpooferConfig.butterflyAlwaysShow = !SpooferConfig.butterflyAlwaysShow;
+                    ConfigManager.save();
+                }
+            }));
+            y += 24;
+
+            drawButton(sx + 6, y, sw - 12, 18, "Test Spin", acc, 0xFF7C96FF, 0xFFFFFFFF, mx, my,
+                    b -> { if (b == 0) PhantomVisuals.triggerButterflySpin(); });
+
+        } else if ("Hand Aura".equals(m.name) || "Body Glint".equals(m.name) || "Trail".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 8, COL_TEXT_DIM,
+                    sx + 6, y + 11, "Uses active Client Theme color", NanoVGRenderer.ALIGN_LEFT);
+
+        } else if ("Spoofer".equals(m.name)) {
             y = renderInput(sx + 6, y, sw - 12, "Name",
                     SpooferConfig.spoofName != null ? SpooferConfig.spoofName : "ab0dee", "Name", mx, my);
             y = renderInput(sx + 6, y, sw - 12, "Money",
@@ -444,7 +533,6 @@ public class SpooferScreen extends Screen {
             }
 
         } else if ("Settings".equals(m.name)) {
-            // Row 1: sound
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
                     sx + 6, y + 11, "Sound effects", NanoVGRenderer.ALIGN_LEFT);
             drawPill(sx + sw - 26, y + 6, SpooferConfig.soundEnabled);
@@ -456,7 +544,6 @@ public class SpooferScreen extends Screen {
             }));
             y += 24;
 
-            // Row 2: menu scale
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
                     sx + 6, y + 11, "Menu scale", NanoVGRenderer.ALIGN_LEFT);
             float mPlusX = sx + sw - 24;
@@ -470,8 +557,7 @@ public class SpooferScreen extends Screen {
                     b -> { if (b == 0) adjustMenuScale(0.1f); });
             y += 24;
 
-            // Row 3: reset HUDs
-            drawButton(sx + 6, y, sw - 12, 20, "Reset HUD positions",
+            drawButton(sx + 6, y, sw - 12, 20, "Reset HUD & Panel positions",
                     0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
                         if (b == 0) {
                             int n = 0;
@@ -482,6 +568,7 @@ public class SpooferScreen extends Screen {
                                 e.save();
                                 n++;
                             }
+                            layoutPanels();
                             UiConfig.save();
                         }
                     });
@@ -489,7 +576,6 @@ public class SpooferScreen extends Screen {
 
         return rowY + sh + 4;
     }
-
     private int renderInput(int x, int y, int w, String label, String value, String field, int mx, int my) {
         boolean focused = field.equals(activeInput);
         int boxY = y + 6;
@@ -523,10 +609,6 @@ public class SpooferScreen extends Screen {
         return boxY + boxH + 2;
     }
 
-    // ---------------------------------------------------------------
-    // Input
-    // ---------------------------------------------------------------
-
     private void commitInput() {
         if (activeInput == null) return;
         switch (activeInput) {
@@ -552,8 +634,6 @@ public class SpooferScreen extends Screen {
         int btn = click.button();
         float s = ui();
         double mx = rawX / s, my = rawY / s;
-        System.out.println("[Lumen] click button=" + btn + " at " + (int) rawX + "," + (int) rawY
-                + " regions=" + regions.size());
 
         if (activeInput != null) {
             commitInput();
@@ -601,6 +681,9 @@ public class SpooferScreen extends Screen {
 
     @Override
     public boolean mouseReleased(Click click) {
+        if (draggingPanel != null) {
+            savePanelPositions();
+        }
         if (draggingHud != null) {
             draggingHud.save();
             UiConfig.save();
@@ -612,8 +695,20 @@ public class SpooferScreen extends Screen {
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+        int key = input.key();
+
+        if (bindingButterflyKey) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                SpooferConfig.butterflySpinKey = -1;
+            } else {
+                SpooferConfig.butterflySpinKey = key;
+            }
+            bindingButterflyKey = false;
+            ConfigManager.save();
+            return true;
+        }
+
         if (activeInput != null) {
-            int key = input.key();
             if (key == GLFW.GLFW_KEY_BACKSPACE) {
                 if (!inputBuffer.isEmpty()) inputBuffer = inputBuffer.substring(0, inputBuffer.length() - 1);
                 return true;
