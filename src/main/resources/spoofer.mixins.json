@@ -23,8 +23,7 @@
     "PressableWidgetMixin",
     "WindowTitleAndIconMixin",
     "HeldItemRendererMixin",
-    "KeyboardMixin",
-    "GameRendererMixin"
+    "KeyboardMixin"
   ],
   "injectors": {
     "defaultRequire": 1
