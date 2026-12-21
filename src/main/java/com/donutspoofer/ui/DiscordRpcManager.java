@@ -12,17 +12,15 @@ import java.nio.charset.StandardCharsets;
 public final class DiscordRpcManager {
     private DiscordRpcManager() {}
 
-    // Replace with your Application ID from https://discord.com
     private static final String CLIENT_ID = "1584583429813698644";
 
     private static RandomAccessFile pipe = null;
-    private static long startTimestampSec = System.currentTimeMillis() / 1000L;
+    private static final long START_TIMESTAMP_SEC = System.currentTimeMillis() / 1000L;
     private static long lastUpdateMs = 0L;
-    private static boolean enabled = true;
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (!enabled || CLIENT_ID.equals("1584583429813698644")) return;
+            if (CLIENT_ID.isBlank()) return;
             long now = System.currentTimeMillis();
             if (now - lastUpdateMs < 5000L) return;
             lastUpdateMs = now;
@@ -38,7 +36,6 @@ public final class DiscordRpcManager {
             }
             if (pipe == null) return;
 
-            String details = "Phantom Client 1.21.11";
             String state;
             if (mc.world == null) {
                 state = "In Main Menu";
@@ -53,10 +50,10 @@ public final class DiscordRpcManager {
             assets.addProperty("large_text", "Phantom Client");
 
             JsonObject timestamps = new JsonObject();
-            timestamps.addProperty("start", startTimestampSec);
+            timestamps.addProperty("start", START_TIMESTAMP_SEC);
 
             JsonObject activity = new JsonObject();
-            activity.addProperty("details", details);
+            activity.addProperty("details", "Phantom Client 1.21.11");
             activity.addProperty("state", state);
             activity.add("assets", assets);
             activity.add("timestamps", timestamps);
@@ -71,7 +68,8 @@ public final class DiscordRpcManager {
             payload.addProperty("nonce", String.valueOf(System.nanoTime()));
 
             sendPacket(1, payload.toString());
-        } catch (Exception ignored) {
+            readResponse();
+        } catch (Exception e) {
             closePipe();
         }
     }
@@ -84,9 +82,11 @@ public final class DiscordRpcManager {
                 handshake.addProperty("v", 1);
                 handshake.addProperty("client_id", CLIENT_ID);
                 sendPacket(0, handshake.toString());
+                readResponse();
+                System.out.println("[Phantom] Connected to Discord IPC pipe " + i);
                 return;
             } catch (Exception ignored) {
-                pipe = null;
+                closePipe();
             }
         }
     }
@@ -98,6 +98,18 @@ public final class DiscordRpcManager {
         header.putInt(data.length);
         pipe.write(header.array());
         pipe.write(data);
+    }
+
+    private static void readResponse() throws Exception {
+        byte[] headerBytes = new byte[8];
+        pipe.readFully(headerBytes);
+        ByteBuffer header = ByteBuffer.wrap(headerBytes).order(ByteOrder.LITTLE_ENDIAN);
+        header.getInt();
+        int len = header.getInt();
+        if (len > 0 && len < 65536) {
+            byte[] body = new byte[len];
+            pipe.readFully(body);
+        }
     }
 
     private static void closePipe() {
