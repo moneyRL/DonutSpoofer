@@ -112,12 +112,16 @@ public final class PhantomVisuals {
     }
     private static final List<ShootingStar> SHOOTING_STARS = new ArrayList<>();
 
-    public static void register() {
+        public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PhantomVisuals::onClientTick);
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
+            if (SpooferConfig.customSky) {
+                renderCustomSkyInSkyPass(MinecraftClient.getInstance().gameRenderer.getCamera());
+            }
             renderWorldEffects(ctx.consumers());
         });
     }
+
 
     public static void triggerButterflySpin() {
         spinStartMs = System.currentTimeMillis();
