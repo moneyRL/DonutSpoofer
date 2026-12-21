@@ -23,7 +23,7 @@ public class LumenLoadingRenderer {
     public static void renderMenuBackground(DrawContext context, int width, int height, boolean darkenForLists) {
         double elapsedSec = (System.currentTimeMillis() - START_TIME_MS) / 1000.0;
 
-        // Gentle breathing zoom (1.00x -> 1.045x) and subtle horizontal sway
+        // Gentle breathing zoom and subtle sway
         float zoom = 1.022f + 0.022f * (float) Math.sin(elapsedSec * 0.35);
         float panX = (float) Math.sin(elapsedSec * 0.22) * (width * 0.012f);
         float panY = (float) Math.cos(elapsedSec * 0.18) * (height * 0.008f);
@@ -42,10 +42,8 @@ public class LumenLoadingRenderer {
             drawW, drawH
         );
 
-        // Floating ambient ice-cyan light particles
         renderAmbientParticles(context, width, height, elapsedSec);
 
-        // Subtle dark overlay on sub-menus (like Multiplayer) so server lists stay crisp & readable
         if (darkenForLists) {
             context.fill(0, 0, width, height, 0x78050810);
         }
@@ -62,7 +60,6 @@ public class LumenLoadingRenderer {
             int px = Math.round((seed1 * width) + (float) Math.sin(elapsedSec * 0.8 + i) * 14.0f);
             int py = Math.round((1.0f - progressY) * height);
 
-            // Fade particles in at bottom and out near top
             float fade = MathHelper.sin(progressY * (float) Math.PI);
             int alpha = MathHelper.clamp(Math.round(fade * 140.0f), 0, 140);
             int color = (alpha << 24) | 0x00A8F0FF;
@@ -77,10 +74,12 @@ public class LumenLoadingRenderer {
         float dt = lastUpdateMs == 0L ? 0.016f : Math.min((now - lastUpdateMs) / 1000.0f, 0.1f);
         lastUpdateMs = now;
 
+        // Smoothly glide toward targetProgress without jumping backward
         if (targetProgress > currentProgress) {
-            currentProgress = MathHelper.lerp(Math.min(dt * 4.5f, 1.0f), currentProgress, targetProgress);
+            currentProgress = MathHelper.lerp(Math.min(dt * 3.2f, 1.0f), currentProgress, targetProgress);
         }
 
+        // Draw your full-screen Lumen loading artwork
         context.drawTexture(
             RenderPipelines.GUI_TEXTURED,
             LOADING_BG,
@@ -90,13 +89,20 @@ public class LumenLoadingRenderer {
             width, height
         );
 
+        // Cleanly mask the static "ENTERING WORLD - 42%" text baked into the PNG
+        int maskHalfWidth = Math.max(110, width / 7);
+        int maskTop = (int) (height * 0.875f);
+        int maskBottom = (int) (height * 0.925f);
+        context.fill((width / 2) - maskHalfWidth, maskTop, (width / 2) + maskHalfWidth, maskBottom, 0xFF060A12);
+
+        // Draw the real live percentage counter right in that spot
         MinecraftClient client = MinecraftClient.getInstance();
         int percent = MathHelper.clamp(Math.round(currentProgress * 100.0f), 0, 100);
         String statusText = "ENTERING WORLD - " + percent + "%";
 
         int textWidth = client.textRenderer.getWidth(statusText);
         int textX = (width - textWidth) / 2;
-        int textY = (int) (height * 0.86f);
+        int textY = (maskTop + maskBottom - client.textRenderer.fontHeight) / 2;
 
         context.drawTextWithShadow(client.textRenderer, statusText, textX, textY, 0xFFA8F0FF);
     }
