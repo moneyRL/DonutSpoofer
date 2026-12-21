@@ -18,8 +18,8 @@ public abstract class PressableWidgetMixin extends ClickableWidget {
         super(x, y, width, height, message);
     }
 
-    @Inject(method = "drawIcon", at = @At("HEAD"), cancellable = true)
-    private void onDrawButton(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    @Inject(method = "renderWidget", at = @At("HEAD"), cancellable = true)
+    private void onRenderWidget(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         LumenLoadingRenderer.renderLumenButton(
             context,
             this.getX(),
