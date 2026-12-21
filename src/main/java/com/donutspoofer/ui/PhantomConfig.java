@@ -36,6 +36,9 @@ public final class PhantomConfig {
         int skyColorTop = 0xFF090D16;
         int skyColorMid = 0xFF4C1D95;
         int skyColorBot = 0xFF0284C7;
+
+        boolean customSkin = false;
+        int customSkinModel = 0;
     }
 
     public static void load() {
@@ -63,6 +66,9 @@ public final class PhantomConfig {
                     SpooferConfig.skyColorTop = d.skyColorTop;
                     SpooferConfig.skyColorMid = d.skyColorMid;
                     SpooferConfig.skyColorBot = d.skyColorBot;
+
+                    SpooferConfig.customSkin = d.customSkin;
+                    SpooferConfig.customSkinModel = d.customSkinModel;
                 }
             }
         } catch (Exception e) {
@@ -93,6 +99,9 @@ public final class PhantomConfig {
             d.skyColorTop = SpooferConfig.skyColorTop;
             d.skyColorMid = SpooferConfig.skyColorMid;
             d.skyColorBot = SpooferConfig.skyColorBot;
+
+            d.customSkin = SpooferConfig.customSkin;
+            d.customSkinModel = SpooferConfig.customSkinModel;
 
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, GSON.toJson(d));
