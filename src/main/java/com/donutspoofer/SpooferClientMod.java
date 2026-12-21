@@ -1,6 +1,7 @@
 package com.donutspoofer;
 
 import com.donutspoofer.ui.ClickGuiIntegration;
+import com.donutspoofer.ui.DiscordRpcManager;
 import com.donutspoofer.ui.PhantomConfig;
 import com.donutspoofer.ui.PhantomVisuals;
 import net.fabricmc.api.ClientModInitializer;
@@ -18,6 +19,7 @@ public class SpooferClientMod implements ClientModInitializer {
         ElytraTooltipHandler.register();
         ClickGuiIntegration.register();
         PhantomVisuals.register();
+        DiscordRpcManager.init();
 
         KeyBinding openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.donutspoofer.open_menu",
