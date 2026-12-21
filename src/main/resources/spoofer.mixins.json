@@ -21,7 +21,8 @@
     "ScreenBackgroundMixin",
     "EntryListWidgetMixin",
     "PressableWidgetMixin",
-    "WindowTitleAndIconMixin"
+    "WindowTitleAndIconMixin",
+    "HeldItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
