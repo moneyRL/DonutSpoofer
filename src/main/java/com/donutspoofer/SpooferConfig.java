@@ -22,19 +22,20 @@ public class SpooferConfig {
     public static int butterflySkin = 0;
     public static float butterflySpeed = 1.0f;
 
-    // World & Hand Visuals
+    // Hand Aura, Floating Relics & Trail
     public static boolean handAura = false;
-    public static boolean bodyGlint = false; // Floating Relics
+    public static boolean floatingRelics = false;
     public static boolean backTrail = false;
 
     // Custom Stretched FOV
-    public static boolean customFov = false;
-    public static float customFovValue = 125.0f;
-    public static float customFovStretch = 1.25f;
+    public static boolean customFovEnabled = false;
+    public static float customFovValue = 120.0f;
+    public static float fovStretch = 0.35f;
 
     // Custom Sky
     public static boolean customSky = false;
-    public static int customSkyMode = 0; // 0 = Color Mix, 1 = Moon, 2 = Brainrot
-    public static int skyTopColor = 0;   // Index into SKY_PALETTE
-    public static int skyBotColor = 1;   // Index into SKY_PALETTE
+    public static int skyMode = 0;
+    public static int skyColorTop = 0xFF090D16;
+    public static int skyColorMid = 0xFF4C1D95;
+    public static int skyColorBot = 0xFF0284C7;
 }
