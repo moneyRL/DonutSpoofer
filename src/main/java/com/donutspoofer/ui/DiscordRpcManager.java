@@ -22,7 +22,7 @@ public final class DiscordRpcManager {
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (!enabled || CLIENT_ID.equals("YOUR_DISCORD_APP_ID")) return;
+            if (!enabled || CLIENT_ID.equals("1584583429813698644")) return;
             long now = System.currentTimeMillis();
             if (now - lastUpdateMs < 5000L) return;
             lastUpdateMs = now;
