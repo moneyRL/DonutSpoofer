@@ -26,14 +26,15 @@ public final class PhantomConfig {
         boolean floatingRelics = false;
         boolean backTrail = false;
 
-        boolean customFov = false;
-        float customFovValue = 125.0f;
-        float customFovStretch = 1.25f;
+        boolean customFovEnabled = false;
+        float customFovValue = 120.0f;
+        float fovStretch = 0.35f;
 
         boolean customSky = false;
-        int customSkyMode = 0;
-        int skyTopColor = 0;
-        int skyBotColor = 1;
+        int skyMode = 0;
+        int skyColorTop = 0xFF090D16;
+        int skyColorMid = 0xFF4C1D95;
+        int skyColorBot = 0xFF0284C7;
     }
 
     public static void load() {
@@ -46,16 +47,20 @@ public final class PhantomConfig {
                     SpooferConfig.butterflyAlwaysShow = d.butterflyAlwaysShow;
                     SpooferConfig.butterflySkin = d.butterflySkin;
                     SpooferConfig.butterflySpeed = d.butterflySpeed > 0.1f ? d.butterflySpeed : 1.0f;
+
                     SpooferConfig.handAura = d.handAura;
-                    SpooferConfig.bodyGlint = d.floatingRelics;
+                    SpooferConfig.floatingRelics = d.floatingRelics;
                     SpooferConfig.backTrail = d.backTrail;
-                    SpooferConfig.customFov = d.customFov;
-                    SpooferConfig.customFovValue = d.customFovValue > 30f ? d.customFovValue : 125.0f;
-                    SpooferConfig.customFovStretch = d.customFovStretch >= 1.0f ? d.customFovStretch : 1.25f;
+
+                    SpooferConfig.customFovEnabled = d.customFovEnabled;
+                    SpooferConfig.customFovValue = d.customFovValue > 10.0f ? d.customFovValue : 120.0f;
+                    SpooferConfig.fovStretch = d.fovStretch;
+
                     SpooferConfig.customSky = d.customSky;
-                    SpooferConfig.customSkyMode = d.customSkyMode;
-                    SpooferConfig.skyTopColor = d.skyTopColor;
-                    SpooferConfig.skyBotColor = d.skyBotColor;
+                    SpooferConfig.skyMode = d.skyMode;
+                    SpooferConfig.skyColorTop = d.skyColorTop;
+                    SpooferConfig.skyColorMid = d.skyColorMid;
+                    SpooferConfig.skyColorBot = d.skyColorBot;
                 }
             }
         } catch (Exception e) {
@@ -71,16 +76,20 @@ public final class PhantomConfig {
             d.butterflyAlwaysShow = SpooferConfig.butterflyAlwaysShow;
             d.butterflySkin = SpooferConfig.butterflySkin;
             d.butterflySpeed = SpooferConfig.butterflySpeed;
+
             d.handAura = SpooferConfig.handAura;
-            d.floatingRelics = SpooferConfig.bodyGlint;
+            d.floatingRelics = SpooferConfig.floatingRelics;
             d.backTrail = SpooferConfig.backTrail;
-            d.customFov = SpooferConfig.customFov;
+
+            d.customFovEnabled = SpooferConfig.customFovEnabled;
             d.customFovValue = SpooferConfig.customFovValue;
-            d.customFovStretch = SpooferConfig.customFovStretch;
+            d.fovStretch = SpooferConfig.fovStretch;
+
             d.customSky = SpooferConfig.customSky;
-            d.customSkyMode = SpooferConfig.customSkyMode;
-            d.skyTopColor = SpooferConfig.skyTopColor;
-            d.skyBotColor = SpooferConfig.skyBotColor;
+            d.skyMode = SpooferConfig.skyMode;
+            d.skyColorTop = SpooferConfig.skyColorTop;
+            d.skyColorMid = SpooferConfig.skyColorMid;
+            d.skyColorBot = SpooferConfig.skyColorBot;
 
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, GSON.toJson(d));
