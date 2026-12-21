@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.Perspective;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
@@ -38,17 +39,24 @@ public final class PhantomVisuals {
     };
 
     private static final int[][] KNIFE_SKIN_COLORS = {
-        { 0xFF5A1E9C, 0xFF9B4DFF, 0xFFE07BFF, 0xFF0E0F16, 0xFF5CE1FF }, // 0: Phantom Fade
-        { 0xFF090A0F, 0xFF12141D, 0xFF3A4154, 0xFF06070A, 0xFF232734 }, // 1: Full Black (Obsidian)
-        { 0xFFEAF2FF, 0xFFFFFFFF, 0xFFB8ECFF, 0xFFD8E2F0, 0xFFFFFFFF }, // 2: Full White (Arctic)
-        { 0xFF7A091E, 0xFFC81432, 0xFFFF4D6D, 0xFF12080C, 0xFFFF2A55 }, // 3: Doppler Ruby
-        { 0xFF096B3A, 0xFF10B968, 0xFF6EE7B7, 0xFF081410, 0xFF34D399 }, // 4: Emerald
-        { 0xFFB8860B, 0xFFEAB308, 0xFFFEF08A, 0xFF171308, 0xFFFACC15 }, // 5: 24K Gold
-        { 0xFF0369A1, 0xFF0EA5E9, 0xFFBAE6FD, 0xFF07111A, 0xFF38BDF8 }  // 6: Cyber Cyan
+        { 0xFF5A1E9C, 0xFF9B4DFF, 0xFFE07BFF, 0xFF0E0F16, 0xFF5CE1FF },
+        { 0xFF090A0F, 0xFF12141D, 0xFF3A4154, 0xFF06070A, 0xFF232734 },
+        { 0xFFEAF2FF, 0xFFFFFFFF, 0xFFB8ECFF, 0xFFD8E2F0, 0xFFFFFFFF },
+        { 0xFF7A091E, 0xFFC81432, 0xFFFF4D6D, 0xFF12080C, 0xFFFF2A55 },
+        { 0xFF096B3A, 0xFF10B968, 0xFF6EE7B7, 0xFF081410, 0xFF34D399 },
+        { 0xFFB8860B, 0xFFEAB308, 0xFFFEF08A, 0xFF171308, 0xFFFACC15 },
+        { 0xFF0369A1, 0xFF0EA5E9, 0xFFBAE6FD, 0xFF07111A, 0xFF38BDF8 }
+    };
+
+    public static final String[] SKY_MODE_NAMES = {
+        "Custom Mix",
+        "Super Moon",
+        "Brainrot Sky",
+        "Cyber Grid",
+        "Crimson Eclipse"
     };
 
     private static long spinStartMs = 0L;
-    private static final long SPIN_DURATION_MS = 1150L;
     private static boolean spinKeyWasDown = false;
 
     private static final class TrailSample {
@@ -70,7 +78,7 @@ public final class PhantomVisuals {
         int color;
         long bornMs;
         long lifeMs;
-        boolean isFlake; // true = diamond crystal flake, false = 4-point star
+        boolean isFlake;
 
         RelicParticle(double x, double y, double z, double vx, double vy, double vz,
                       float maxSize, int color, long lifeMs, boolean isFlake) {
@@ -85,6 +93,19 @@ public final class PhantomVisuals {
     }
     private static final List<RelicParticle> PARTICLES = new ArrayList<>();
 
+    private static final class ShootingStar {
+        float startYaw, startPitch;
+        float endYaw, endPitch;
+        long bornMs;
+        long lifeMs;
+        ShootingStar(float sy, float sp, float ey, float ep, long lifeMs) {
+            this.startYaw = sy; this.startPitch = sp;
+            this.endYaw = ey; this.endPitch = ep;
+            this.bornMs = System.currentTimeMillis();
+            this.lifeMs = lifeMs;
+        }
+    }
+    private static final List<ShootingStar> SHOOTING_STARS = new ArrayList<>();
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PhantomVisuals::onClientTick);
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
@@ -98,12 +119,14 @@ public final class PhantomVisuals {
 
     public static float getSpinProgress() {
         if (spinStartMs == 0L) return -1.0f;
+        float speed = MathHelper.clamp(SpooferConfig.butterflySpeed, 0.3f, 3.0f);
+        long durationMs = Math.round(1150.0f / speed);
         long elapsed = System.currentTimeMillis() - spinStartMs;
-        if (elapsed >= SPIN_DURATION_MS) {
+        if (elapsed >= durationMs) {
             spinStartMs = 0L;
             return -1.0f;
         }
-        return (float) elapsed / (float) SPIN_DURATION_MS;
+        return (float) elapsed / (float) durationMs;
     }
 
     private static void onClientTick(MinecraftClient mc) {
@@ -111,10 +134,10 @@ public final class PhantomVisuals {
         if (player == null || mc.world == null) {
             TRAIL.clear();
             PARTICLES.clear();
+            SHOOTING_STARS.clear();
             return;
         }
 
-        // Direct key polling backup in addition to KeyboardMixin
         if (SpooferConfig.butterflyKnife && mc.currentScreen == null && SpooferConfig.butterflySpinKey > 0) {
             boolean isDown = InputUtil.isKeyPressed(mc.getWindow(), SpooferConfig.butterflySpinKey);
             if (isDown && !spinKeyWasDown) {
@@ -128,7 +151,7 @@ public final class PhantomVisuals {
         long now = System.currentTimeMillis();
         int accent = UiConfig.theme().accent | 0xFF000000;
 
-        // 1. 4-Line Die-Dot Trail: hidden inside back when standing still; appears ONLY when running/moving & fades over 2 blocks
+        // 1. 4-Line Die-Dot Trail (Works in F5, hidden when standing still, never blocks camera when running backwards/sideways)
         if (SpooferConfig.backTrail) {
             double dx = player.getX() - player.lastX;
             double dy = player.getY() - player.lastY;
@@ -140,9 +163,8 @@ public final class PhantomVisuals {
                 Vec3d backDir = new Vec3d(Math.sin(bodyYawRad), 0.0, -Math.cos(bodyYawRad));
                 Vec3d rightDir = new Vec3d(-Math.cos(bodyYawRad), 0.0, -Math.sin(bodyYawRad));
 
-                // Anchored inside/flush with player's back so it never pokes out when standing still
-                Vec3d baseCenter = new Vec3d(player.getX(), player.getY() + 1.08, player.getZ())
-                        .add(backDir.multiply(0.10));
+                Vec3d baseCenter = new Vec3d(player.getX(), player.getY() + 1.05, player.getZ())
+                        .add(backDir.multiply(0.14));
 
                 double halfW = 0.13;
                 double halfH = 0.13;
@@ -156,14 +178,13 @@ public final class PhantomVisuals {
                 TRAIL.add(new TrailSample(dots, baseCenter, now));
             }
 
-            // Trim trail so it never exceeds ~2.0 blocks behind you and fades cleanly
-            Vec3d currentPos = new Vec3d(player.getX(), player.getY() + 1.08, player.getZ());
-            TRAIL.removeIf(s -> (now - s.timeMs > 480L) || (s.center.distanceTo(currentPos) > 2.0));
+            Vec3d currentPos = new Vec3d(player.getX(), player.getY() + 1.05, player.getZ());
+            TRAIL.removeIf(s -> (now - s.timeMs > 460L) || (s.center.distanceTo(currentPos) > 2.0));
         } else {
             TRAIL.clear();
         }
 
-        // 2. Hand Aura stars & glitters around right hand
+        // 2. Hand Aura stars & glitters
         if (SpooferConfig.handAura) {
             float yawRad = (float) Math.toRadians(player.bodyYaw);
             Vec3d forward = new Vec3d(-Math.sin(yawRad), 0.0, Math.cos(yawRad));
@@ -173,16 +194,16 @@ public final class PhantomVisuals {
                     .add(forward.multiply(0.24));
 
             for (int i = 0; i < 3; i++) {
-                double ox = (RNG.nextDouble() - 0.5) * 0.34;
-                double oy = (RNG.nextDouble() - 0.5) * 0.34;
-                double oz = (RNG.nextDouble() - 0.5) * 0.34;
+                double ox = (RNG.nextDouble() - 0.5) * 0.32;
+                double oy = (RNG.nextDouble() - 0.5) * 0.32;
+                double oz = (RNG.nextDouble() - 0.5) * 0.32;
                 int col = (RNG.nextBoolean()) ? accent : 0xFFFFFFFF;
                 PARTICLES.add(new RelicParticle(
                         handPos.x + ox, handPos.y + oy, handPos.z + oz,
                         (RNG.nextDouble() - 0.5) * 0.008,
                         0.006 + RNG.nextDouble() * 0.01,
                         (RNG.nextDouble() - 0.5) * 0.008,
-                        0.050f + RNG.nextFloat() * 0.030f,
+                        0.032f + RNG.nextFloat() * 0.022f,
                         col,
                         550L + RNG.nextInt(350),
                         RNG.nextBoolean()
@@ -190,11 +211,11 @@ public final class PhantomVisuals {
             }
         }
 
-        // 3. Relics (stars & clean diamond flakes 1-2 blocks out on all sides, 1 block below & above)
-        if (SpooferConfig.bodyGlint) {
-            for (int i = 0; i < 4; i++) {
+        // 3. Floating Relics (smaller, crisp stars & clean flakes 1-2 blocks out on all sides, 1 block below & above)
+        if (SpooferConfig.floatingRelics) {
+            for (int i = 0; i < 5; i++) {
                 double angle = RNG.nextDouble() * Math.PI * 2.0;
-                double dist = 0.6 + RNG.nextDouble() * 1.4;
+                double dist = 0.65 + RNG.nextDouble() * 1.35;
                 double ox = Math.cos(angle) * dist;
                 double oz = Math.sin(angle) * dist;
                 double oy = -1.0 + RNG.nextDouble() * 3.8;
@@ -207,13 +228,13 @@ public final class PhantomVisuals {
 
                 PARTICLES.add(new RelicParticle(
                         player.getX() + ox, player.getY() + oy, player.getZ() + oz,
-                        (RNG.nextDouble() - 0.5) * 0.006,
-                        (RNG.nextDouble() - 0.3) * 0.008,
-                        (RNG.nextDouble() - 0.5) * 0.006,
-                        0.065f + RNG.nextFloat() * 0.050f,
+                        (RNG.nextDouble() - 0.5) * 0.005,
+                        (RNG.nextDouble() - 0.35) * 0.006,
+                        (RNG.nextDouble() - 0.5) * 0.005,
+                        0.024f + RNG.nextFloat() * 0.022f,
                         col,
-                        1050L + RNG.nextInt(650),
-                        i % 2 == 0 // alternate between 4-point stars and crisp crystal flakes
+                        1150L + RNG.nextInt(700),
+                        i % 2 == 0
                 ));
             }
         }
@@ -229,6 +250,18 @@ public final class PhantomVisuals {
                 s.z += s.vz;
             }
         }
+
+        // 4. Random Shooting Star in Super Moon mode
+        if (SpooferConfig.customSky && SpooferConfig.skyMode == 1) {
+            if (SHOOTING_STARS.size() < 2 && RNG.nextInt(55) == 0) {
+                float sy = RNG.nextFloat() * 360.0f;
+                float sp = 22.0f + RNG.nextFloat() * 48.0f;
+                SHOOTING_STARS.add(new ShootingStar(sy, sp, sy + 28.0f + RNG.nextFloat() * 18.0f, sp - 14.0f, 850L));
+            }
+            SHOOTING_STARS.removeIf(st -> now - st.bornMs > st.lifeMs);
+        } else {
+            SHOOTING_STARS.clear();
+        }
     }
     public static void renderFirstPersonButterflyKnife(MatrixStack matrices, VertexConsumerProvider consumers, float tickDelta) {
         float spin = getSpinProgress();
@@ -236,15 +269,36 @@ public final class PhantomVisuals {
 
         int skinIdx = MathHelper.clamp(SpooferConfig.butterflySkin, 0, KNIFE_SKIN_COLORS.length - 1);
         int[] palette = KNIFE_SKIN_COLORS[skinIdx];
-        int bladeMain = palette[0];
-        int bladeTip = palette[1];
-        int bladeEdge = palette[2];
-        int handleBody = palette[3];
-        int handleAccent = palette[4];
+
+        RenderLayer layer = RenderLayers.debugQuads();
+        VertexConsumer vc = consumers.getBuffer(layer);
+
+        // Subtle 2-ghost motion blur trail when spinning
+        if (spin >= 0.0f) {
+            for (int ghost = 2; ghost >= 1; ghost--) {
+                float ghostSpin = Math.max(0.0f, spin - ghost * 0.022f);
+                int ghostAlpha = (ghost == 1) ? 0x38 : 0x1A;
+                renderKnifePose(matrices, vc, palette, ghostSpin, ghostAlpha);
+            }
+        }
+
+        renderKnifePose(matrices, vc, palette, spin, 0xFF);
+
+        if (consumers instanceof VertexConsumerProvider.Immediate imm) {
+            imm.draw(layer);
+        }
+    }
+
+    private static void renderKnifePose(MatrixStack matrices, VertexConsumer vc, int[] palette, float spin, int alphaOverride) {
+        int bladeMain = (alphaOverride << 24) | (palette[0] & 0x00FFFFFF);
+        int bladeTip = (alphaOverride << 24) | (palette[1] & 0x00FFFFFF);
+        int bladeEdge = (alphaOverride << 24) | (palette[2] & 0x00FFFFFF);
+        int handleBody = (alphaOverride << 24) | (palette[3] & 0x00FFFFFF);
+        int handleAccent = (alphaOverride << 24) | (palette[4] & 0x00FFFFFF);
+        int guardCol = (alphaOverride << 24) | 0x0014161E;
 
         matrices.push();
 
-        // Positioned right above/inside your visible right hand
         matrices.translate(0.46f, -0.34f, -0.68f);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-68.0f));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(18.0f));
@@ -264,10 +318,7 @@ public final class PhantomVisuals {
         }
 
         matrices.scale(0.38f, 0.38f, 0.38f);
-        RenderLayer layer = RenderLayers.debugQuads();
-        VertexConsumer vc = consumers.getBuffer(layer);
 
-        // Curved Blade
         drawBox(matrices, vc, -0.025f, 0.05f, -0.012f, 0.025f, 0.62f, 0.012f, bladeMain);
         matrices.push();
         matrices.translate(0.0f, 0.62f, 0.0f);
@@ -276,10 +327,8 @@ public final class PhantomVisuals {
         drawBox(matrices, vc, 0.014f, -0.58f, -0.013f, 0.028f, 0.23f, 0.013f, bladeEdge);
         matrices.pop();
 
-        // Pivot Guard
-        drawBox(matrices, vc, -0.055f, -0.03f, -0.024f, 0.055f, 0.05f, 0.024f, 0xFF14161E);
+        drawBox(matrices, vc, -0.055f, -0.03f, -0.024f, 0.055f, 0.05f, 0.024f, guardCol);
 
-        // Articulated Left & Right Handles
         matrices.push();
         matrices.translate(-0.028f, 0.0f, 0.0f);
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(handleOpenAngle));
@@ -295,14 +344,8 @@ public final class PhantomVisuals {
         matrices.pop();
 
         matrices.pop();
-        if (consumers instanceof VertexConsumerProvider.Immediate imm) {
-            imm.draw(layer);
-        }
     }
 
-    /**
-     * Renders orbiting stars & glitters around the player's right hand in first-person.
-     */
     public static void renderFirstPersonHandAura(MatrixStack matrices, VertexConsumerProvider consumers) {
         RenderLayer layer = RenderLayers.debugQuads();
         VertexConsumer vc = consumers.getBuffer(layer);
@@ -320,7 +363,7 @@ public final class PhantomVisuals {
             float oz = (float) Math.sin(angle) * radius;
 
             float pulse = 0.5f + 0.5f * (float) Math.sin(t * 5.0 + i);
-            float size = 0.018f + pulse * 0.014f;
+            float size = 0.015f + pulse * 0.012f;
             int col = (i % 2 == 0) ? accent : 0xFFFFFFFF;
 
             matrices.push();
@@ -335,16 +378,29 @@ public final class PhantomVisuals {
             imm.draw(layer);
         }
     }
-
     private static void renderWorldEffects(MatrixStack matrices, VertexConsumerProvider consumers) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null || matrices == null || consumers == null) return;
-        if (!SpooferConfig.backTrail && !SpooferConfig.handAura && !SpooferConfig.bodyGlint) return;
+        if (!SpooferConfig.backTrail && !SpooferConfig.handAura && !SpooferConfig.floatingRelics && !SpooferConfig.customSky) return;
 
         var camera = mc.gameRenderer.getCamera();
         Vec3d camPos = camera.getCameraPos();
         float camYaw = camera.getYaw();
         float camPitch = camera.getPitch();
+        boolean isFirstPerson = mc.options.getPerspective() == Perspective.FIRST_PERSON;
+
+        RenderLayer layer = RenderLayers.debugQuads();
+        VertexConsumer buffer = consumers.getBuffer(layer);
+        boolean hasVertices = false;
+
+        // 1. Custom Sky Dome (Custom Mix, Super Moon + Stars + Shooting Star, Brainrot Sky, Cyber Grid, Crimson Eclipse)
+        if (SpooferConfig.customSky) {
+            MatrixStack skyMat = new MatrixStack();
+            skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camPitch));
+            skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camYaw + 180.0f));
+            renderCustomSkyDome(skyMat, buffer, camYaw, camPitch);
+            hasVertices = true;
+        }
 
         MatrixStack worldMatrices = new MatrixStack();
         worldMatrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camPitch));
@@ -355,12 +411,8 @@ public final class PhantomVisuals {
         long now = System.currentTimeMillis();
         int accent = UiConfig.theme().accent | 0xFF000000;
 
-        RenderLayer layer = RenderLayers.debugQuads();
-        VertexConsumer buffer = consumers.getBuffer(layer);
-        boolean hasVertices = false;
-
-        // 1. 4-line dice-dot ([::]) Catmull-Rom curved trail (2-block fade when running)
-        if (SpooferConfig.backTrail && TRAIL.size() >= 2) {
+        // 2. 4-line dice-dot ([::]) Catmull-Rom curved trail (rendered in F5 / third-person so it never blocks first-person view)
+        if (SpooferConfig.backTrail && !isFirstPerson && TRAIL.size() >= 2) {
             List<Vec3d[]> smoothPath = buildCatmullRomPath(TRAIL, 4);
             int total = smoothPath.size();
 
@@ -386,7 +438,7 @@ public final class PhantomVisuals {
             }
         }
 
-        // 2. Relics (4-point stars + crisp crystal flakes) & Hand Aura
+        // 3. Floating Relics & Hand Aura (works in both F5 and First-Person)
         if (!PARTICLES.isEmpty()) {
             Quaternionf billRot = new Quaternionf()
                 .rotateY((float) Math.toRadians(-camYaw))
@@ -408,11 +460,9 @@ public final class PhantomVisuals {
                 Matrix4f sm = worldMatrices.peek().getPositionMatrix();
 
                 if (s.isFlake) {
-                    // Crisp geometric crystal flake (rotated diamond)
                     drawFlakeDiamond(sm, buffer, size, col);
                     drawFlakeDiamond(sm, buffer, size * 0.45f, coreWhite);
                 } else {
-                    // 4-point twinkling star
                     drawStarSpike(sm, buffer, size, size * 0.24f, col);
                     drawStarSpike(sm, buffer, size * 0.58f, size * 0.15f, coreWhite);
                 }
@@ -423,6 +473,173 @@ public final class PhantomVisuals {
 
         if (hasVertices && consumers instanceof VertexConsumerProvider.Immediate imm) {
             imm.draw(layer);
+        }
+    }
+    private static void renderCustomSkyDome(MatrixStack skyMat, VertexConsumer vc, float camYaw, float camPitch) {
+        int mode = MathHelper.clamp(SpooferConfig.skyMode, 0, SKY_MODE_NAMES.length - 1);
+        float R = 85.0f;
+        int segs = 32;
+
+        int topCol, midCol, botCol;
+        if (mode == 0) { // Custom Mix
+            topCol = SpooferConfig.skyColorTop | 0xFF000000;
+            midCol = SpooferConfig.skyColorMid | 0xFF000000;
+            botCol = SpooferConfig.skyColorBot | 0xFF000000;
+        } else if (mode == 1) { // Super Moon
+            topCol = 0xFF03050C;
+            midCol = 0xFF091228;
+            botCol = 0xFF14244B;
+        } else if (mode == 2) { // Brainrot Sky
+            topCol = 0xFF1C0938;
+            midCol = 0xFF5A189A;
+            botCol = 0xFFFF758F;
+        } else if (mode == 3) { // Cyber Grid
+            topCol = 0xFF020813;
+            midCol = 0xFF05243B;
+            botCol = 0xFF00B4D8;
+        } else { // Crimson Eclipse
+            topCol = 0xFF0A0205;
+            midCol = 0xFF3B0918;
+            botCol = 0xFF9E1932;
+        }
+
+        // Render gradient sky hemisphere bands
+        float[] rings = { -0.15f, 0.20f, 0.55f, 0.88f, 1.0f };
+        int[] ringCols = { botCol, midCol, topCol, topCol, topCol };
+        Matrix4f m = skyMat.peek().getPositionMatrix();
+
+        for (int b = 0; b < rings.length - 1; b++) {
+            float y0 = rings[b] * R;
+            float y1 = rings[b + 1] * R;
+            float r0 = (float) Math.sqrt(Math.max(0.01f, R * R - y0 * y0));
+            float r1 = (float) Math.sqrt(Math.max(0.01f, R * R - y1 * y1));
+            int c0 = ringCols[b];
+            int c1 = ringCols[b + 1];
+
+            for (int i = 0; i < segs; i++) {
+                double a0 = (2.0 * Math.PI * i) / segs;
+                double a1 = (2.0 * Math.PI * (i + 1)) / segs;
+                float x00 = (float) Math.cos(a0) * r0, z00 = (float) Math.sin(a0) * r0;
+                float x10 = (float) Math.cos(a1) * r0, z10 = (float) Math.sin(a1) * r0;
+                float x01 = (float) Math.cos(a0) * r1, z01 = (float) Math.sin(a0) * r1;
+                float x11 = (float) Math.cos(a1) * r1, z11 = (float) Math.sin(a1) * r1;
+
+                vc.vertex(m, x00, y0, z00).color(c0);
+                vc.vertex(m, x10, y0, z10).color(c0);
+                vc.vertex(m, x11, y1, z11).color(c1);
+                vc.vertex(m, x01, y1, z01).color(c1);
+            }
+        }
+
+        // Starfield for Super Moon, Custom Mix, and Eclipse
+        if (mode == 1 || mode == 0 || mode == 4) {
+            int starCount = (mode == 1) ? 160 : 75;
+            double time = (System.currentTimeMillis() % 10000L) / 1000.0;
+            for (int i = 0; i < starCount; i++) {
+                float yaw = ((i * 137.5f) % 360.0f);
+                float pitch = 12.0f + ((i * 53.0f) % 74.0f);
+                float twinkle = 0.55f + 0.45f * (float) Math.sin(time * 2.5 + i);
+                int alpha = Math.round(twinkle * 240.0f);
+                int starCol = (alpha << 24) | 0x00FFFFFF;
+
+                skyMat.push();
+                skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+                skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-pitch));
+                skyMat.translate(0.0f, 0.0f, -78.0f);
+                Matrix4f sm = skyMat.peek().getPositionMatrix();
+                float sz = (i % 5 == 0) ? 0.55f : 0.30f;
+                drawStarSpike(sm, vc, sz, sz * 0.25f, starCol);
+                skyMat.pop();
+            }
+        }
+
+        // Mode 1: Super Detailed Giant Moon + Craters + Shooting Stars
+        if (mode == 1) {
+            skyMat.push();
+            skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(35.0f));
+            skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-36.0f));
+            skyMat.translate(0.0f, 0.0f, -72.0f);
+            Matrix4f mm = skyMat.peek().getPositionMatrix();
+
+            drawDisc(mm, vc, 0.0f, 0.0f, 16.5f, 0x26A6F2FF, 36);
+            drawDisc(mm, vc, 0.0f, 0.0f, 12.8f, 0x45D8F8FF, 36);
+            drawDisc(mm, vc, 0.0f, 0.0f, 10.5f, 0xFFF4FAFF, 36);
+            drawDisc(mm, vc, -3.2f, 2.4f, 2.3f, 0xFFD4E2F2, 20);
+            drawDisc(mm, vc, 2.8f, -1.9f, 3.1f, 0xFFCBD9EB, 20);
+            drawDisc(mm, vc, -1.4f, -3.8f, 1.7f, 0xFFD8E5F5, 16);
+            drawDisc(mm, vc, 3.6f, 3.1f, 1.4f, 0xFFD0DFEF, 16);
+            skyMat.pop();
+
+            long now = System.currentTimeMillis();
+            for (ShootingStar st : SHOOTING_STARS) {
+                float p = (float) (now - st.bornMs) / (float) st.lifeMs;
+                if (p < 0.0f || p > 1.0f) continue;
+                float curYaw = MathHelper.lerp(p, st.startYaw, st.endYaw);
+                float curPitch = MathHelper.lerp(p, st.startPitch, st.endPitch);
+                int alpha = Math.round(MathHelper.sin(p * (float) Math.PI) * 255.0f);
+
+                skyMat.push();
+                skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(curYaw));
+                skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-curPitch));
+                skyMat.translate(0.0f, 0.0f, -74.0f);
+                Matrix4f ssm = skyMat.peek().getPositionMatrix();
+                int streakCol = (alpha << 24) | 0x00E0F7FF;
+                vc.vertex(ssm, -5.5f, 0.8f, 0.0f).color(0x00FFFFFF);
+                vc.vertex(ssm, 0.0f, 0.18f, 0.0f).color(streakCol);
+                vc.vertex(ssm, 0.0f, -0.18f, 0.0f).color(streakCol);
+                vc.vertex(ssm, -5.5f, 0.4f, 0.0f).color(0x00FFFFFF);
+                skyMat.pop();
+            }
+        }
+
+        // Mode 2: Brainrot Sky (Floating Tung-Bat Silhouettes & Sigma Moai Icons in the sky)
+        if (mode == 2) {
+            double spin = (System.currentTimeMillis() % 20000L) / 20000.0 * 360.0;
+            for (int k = 0; k < 8; k++) {
+                float yaw = (float) ((k * 45.0) + spin);
+                float pitch = 24.0f + (k % 3) * 14.0f;
+                skyMat.push();
+                skyMat.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+                skyMat.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-pitch));
+                skyMat.translate(0.0f, 0.0f, -70.0f);
+                Matrix4f bm = skyMat.peek().getPositionMatrix();
+
+                if (k % 2 == 0) {
+                    vc.vertex(bm, -1.6f, -5.5f, 0.0f).color(0xFFD99B52);
+                    vc.vertex(bm, 1.6f, -5.5f, 0.0f).color(0xFFD99B52);
+                    vc.vertex(bm, 2.1f, 5.5f, 0.0f).color(0xFFF2B872);
+                    vc.vertex(bm, -2.1f, 5.5f, 0.0f).color(0xFFF2B872);
+                    vc.vertex(bm, -1.1f, 2.2f, 0.1f).color(0xFFFFFFFF);
+                    vc.vertex(bm, -0.3f, 2.2f, 0.1f).color(0xFFFFFFFF);
+                    vc.vertex(bm, -0.3f, 3.0f, 0.1f).color(0xFFFFFFFF);
+                    vc.vertex(bm, -1.1f, 3.0f, 0.1f).color(0xFFFFFFFF);
+                    vc.vertex(bm, 0.3f, 2.2f, 0.1f).color(0xFFFFFFFF);
+                    vc.vertex(bm, 1.1f, 2.2f, 0.1f).color(0xFFFFFFFF);
+                    vc.vertex(bm, 1.1f, 3.0f, 0.1f).color(0xFFFFFFFF);
+                    vc.vertex(bm, 0.3f, 3.0f, 0.1f).color(0xFFFFFFFF);
+                } else {
+                    vc.vertex(bm, -3.2f, -4.5f, 0.0f).color(0xFF7B8FA6);
+                    vc.vertex(bm, 3.2f, -4.5f, 0.0f).color(0xFF56687A);
+                    vc.vertex(bm, 2.4f, 4.8f, 0.0f).color(0xFF9BB0C7);
+                    vc.vertex(bm, -2.4f, 4.8f, 0.0f).color(0xFF9BB0C7);
+                    vc.vertex(bm, -2.6f, 1.5f, 0.1f).color(0xFF0A0B10);
+                    vc.vertex(bm, 2.6f, 1.5f, 0.1f).color(0xFF0A0B10);
+                    vc.vertex(bm, 2.6f, 2.7f, 0.1f).color(0xFFFF2A85);
+                    vc.vertex(bm, -2.6f, 2.7f, 0.1f).color(0xFF00F5D4);
+                }
+                skyMat.pop();
+            }
+        }
+    }
+
+    private static void drawDisc(Matrix4f mat, VertexConsumer vc, float cx, float cy, float r, int color, int segments) {
+        for (int i = 0; i < segments; i++) {
+            double a0 = (2.0 * Math.PI * i) / segments;
+            double a1 = (2.0 * Math.PI * (i + 1)) / segments;
+            vc.vertex(mat, cx, cy, 0.0f).color(color);
+            vc.vertex(mat, cx + (float) Math.cos(a0) * r, cy + (float) Math.sin(a0) * r, 0.0f).color(color);
+            vc.vertex(mat, cx + (float) Math.cos(a1) * r, cy + (float) Math.sin(a1) * r, 0.0f).color(color);
+            vc.vertex(mat, cx, cy, 0.0f).color(color);
         }
     }
     private static List<Vec3d[]> buildCatmullRomPath(List<TrailSample> raw, int subdivisions) {
