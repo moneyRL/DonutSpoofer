@@ -18,9 +18,14 @@
     "TitleScreenMixin",
     "ConnectScreenMixin",
     "LevelLoadingScreenMixin",
-    "ScreenBackgroundMixin"
+    "ScreenBackgroundMixin",
+    "MultiplayerScreenMixin",
+    "EntryListWidgetMixin",
+    "PressableWidgetMixin",
+    "WindowTitleAndIconMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   }
 }
+
