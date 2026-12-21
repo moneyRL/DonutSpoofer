@@ -24,6 +24,16 @@ public class LumenLoadingRenderer {
     public static void renderMenuBackground(DrawContext context, int width, int height, boolean darkenForLists) {
         double elapsedSec = (System.currentTimeMillis() - START_TIME_MS) / 1000.0;
 
+        // 1. Sub-pixel smooth camera drift (uses float matrices so zero integer-pixel jitter!)
+        float scale = 1.018f + 0.006f * (float) Math.sin(elapsedSec * 0.45);
+        float driftX = (float) Math.sin(elapsedSec * 0.28) * 3.5f;
+        float driftY = (float) Math.cos(elapsedSec * 0.35) * 2.5f;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate((width / 2.0f) + driftX, (height / 2.0f) + driftY);
+        context.getMatrices().scale(scale, scale);
+        context.getMatrices().translate(-width / 2.0f, -height / 2.0f);
+
         context.drawTexture(
             RenderPipelines.GUI_TEXTURED,
             MENU_BG,
@@ -33,11 +43,77 @@ public class LumenLoadingRenderer {
             width, height
         );
 
+        // 2. Animated Eclipse Moon Halo & Hovering Crystal Pillars overlay
+        renderHoveringEclipseAndPillars(context, width, height, elapsedSec);
+
+        context.getMatrices().popMatrix();
+
+        // 3. Rising spectral motes
         renderAmbientParticles(context, width, height, elapsedSec);
 
         if (darkenForLists) {
             context.fill(0, 0, width, height, 0x8804070E);
         }
+    }
+
+    private static void renderHoveringEclipseAndPillars(DrawContext context, int width, int height, double elapsedSec) {
+        int subScale = 4;
+        float invScale = 1.0f / subScale;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().scale(invScale, invScale);
+
+        // A. Pulsing & hovering eclipse moon halo behind the logo (center X, ~31% down Y)
+        float moonHoverY = (float) Math.sin(elapsedSec * 1.1) * 4.5f;
+        float moonCx = (width * 0.50f) * subScale;
+        float moonCy = ((height * 0.31f) + moonHoverY) * subScale;
+        float moonR = Math.min(width, height) * 0.072f * subScale;
+        float pulse = 0.75f + 0.25f * (float) Math.sin(elapsedSec * 1.6);
+
+        int ringSteps = 180;
+        for (int i = 0; i < ringSteps; i++) {
+            double a = (2.0 * Math.PI * i) / ringSteps;
+            // Brighter along the bottom crescent just like the artwork
+            float bottomWeight = Math.max(0.15f, (float) Math.sin(a));
+            int alpha = Math.round(bottomWeight * pulse * 75.0f);
+            int glowCol = (alpha << 24) | 0x00B8F2FF;
+
+            int px = Math.round(moonCx + (float) Math.cos(a) * moonR);
+            int py = Math.round(moonCy + (float) Math.sin(a) * moonR);
+            context.fill(px - 8, py - 8, px + 8, py + 8, glowCol);
+        }
+
+        // B. Hovering crystal pillar energy auras aligned with the 6 floating crystals in your background
+        // { normX, normY, normW, normH, phaseOffset }
+        float[][] crystals = {
+            { 0.105f, 0.42f, 0.012f, 0.09f, 0.0f },  // Far left small crystal
+            { 0.212f, 0.43f, 0.024f, 0.23f, 1.1f },  // Main left crystal pillar
+            { 0.278f, 0.53f, 0.016f, 0.14f, 2.3f },  // Inner left crystal
+            { 0.722f, 0.54f, 0.014f, 0.12f, 0.7f },  // Inner right crystal
+            { 0.768f, 0.41f, 0.024f, 0.22f, 1.9f },  // Main right crystal pillar
+            { 0.906f, 0.43f, 0.011f, 0.08f, 3.1f }   // Far right small crystal
+        };
+
+        for (float[] c : crystals) {
+            float bobY = (float) Math.sin(elapsedSec * 1.35 + c[4]) * 5.0f;
+            float shimmer = 0.55f + 0.45f * (float) Math.sin(elapsedSec * 2.1 + c[4]);
+
+            int cx = Math.round(c[0] * width * subScale);
+            int cy = Math.round(((c[1] * height) + bobY) * subScale);
+            int halfW = Math.max(4, Math.round(c[2] * width * 0.5f * subScale));
+            int halfH = Math.max(12, Math.round(c[3] * height * 0.5f * subScale));
+
+            int outerAlpha = Math.round(28 * shimmer);
+            int coreAlpha = Math.round(52 * shimmer);
+            int outerCol = (outerAlpha << 24) | 0x008CE8FF;
+            int coreCol = (coreAlpha << 24) | 0x00D8F8FF;
+
+            // Soft outer aura + inner vertical energy beam that glides smoothly up & down
+            context.fill(cx - halfW - 6, cy - halfH - 8, cx + halfW + 6, cy + halfH + 8, outerCol);
+            context.fill(cx - 2, cy - halfH + 4, cx + 2, cy + halfH - 4, coreCol);
+        }
+
+        context.getMatrices().popMatrix();
     }
 
     private static void renderAmbientParticles(DrawContext context, int width, int height, double elapsedSec) {
@@ -118,6 +194,7 @@ public class LumenLoadingRenderer {
         context.drawTextWithShadow(client.textRenderer, statusText, -statusW / 2, 0, 0x99B8D4E8);
         context.getMatrices().popMatrix();
     }
+
     private static void drawStarburstOrbitAndRing(
         DrawContext context,
         float cx,
