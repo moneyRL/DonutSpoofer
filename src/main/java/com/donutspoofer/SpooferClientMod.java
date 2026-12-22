@@ -7,7 +7,6 @@ import com.donutspoofer.ui.PhantomVisuals;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
@@ -28,16 +27,6 @@ public class SpooferClientMod implements ClientModInitializer {
                 GLFW.GLFW_KEY_LEFT_ALT,
                 KeyBinding.Category.MISC
         ));
-
-        ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
-            String cmd = command.trim().toLowerCase();
-            if ((SpooferConfig.enabled || SpooferConfig.fakePay)
-                    && (cmd.equals("money") || cmd.equals("bal") || cmd.equals("balance"))) {
-                FakePayManager.showMoneyBalance();
-                return false;
-            }
-            return true;
-        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.wasPressed()) {
