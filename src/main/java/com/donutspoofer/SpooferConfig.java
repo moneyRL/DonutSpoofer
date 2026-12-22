@@ -18,6 +18,7 @@ public class SpooferConfig {
     // Fake Pay
     public static boolean fakePay = false;
     public static int fakePayIntervalSec = 25;
+    public static int fakePayKey = GLFW.GLFW_KEY_G;
 
     // Butterfly Knife
     public static boolean butterflyKnife = false;
