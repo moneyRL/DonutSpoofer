@@ -223,7 +223,7 @@ public final class PhantomVisuals {
                 double dist = 0.65 + RNG.nextDouble() * 1.35;
                 double ox = Math.cos(angle) * dist;
                 double oz = Math.sin(angle) * dist;
-                double oy = -1.0 + RNG.nextDouble() * 3.8;
+                double oy = 0.2 + RNG.nextDouble() * 2.4;
 
                 int col = switch (RNG.nextInt(3)) {
                     case 0 -> accent;
@@ -563,7 +563,7 @@ public final class PhantomVisuals {
     }
     private static void renderWorldEffects(MatrixStack ctxMatrices, VertexConsumerProvider consumers) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null || consumers == null) return;
+        if (mc.player == null || mc.world == null || consumers == null || ctxMatrices == null) return;
         if (!SpooferConfig.backTrail && !SpooferConfig.handAura && !SpooferConfig.floatingRelics && !SpooferConfig.customSkin) return;
 
         var camera = mc.gameRenderer.getCamera();
@@ -572,7 +572,7 @@ public final class PhantomVisuals {
         float camPitch = camera.getPitch();
         boolean isFirstPerson = mc.options.getPerspective() == Perspective.FIRST_PERSON;
 
-        if (SpooferConfig.customSkin && !isFirstPerson && ctxMatrices != null) {
+        if (SpooferConfig.customSkin && !isFirstPerson) {
             float td = mc.getRenderTickCounter().getTickProgress(true);
             Vec3d playerPos = mc.player.getLerpedPos(td);
             ctxMatrices.push();
@@ -582,12 +582,11 @@ public final class PhantomVisuals {
             ctxMatrices.pop();
         }
 
-        MatrixStack worldMatrices = new MatrixStack();
-        worldMatrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camPitch));
-        worldMatrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camYaw + 180.0f));
-        worldMatrices.translate(-camPos.x, -camPos.y, -camPos.z);
+        // Anchor Trail & Relics in the exact same camera-relative ctxMatrices space so they stay on your character in F5!
+        ctxMatrices.push();
+        ctxMatrices.translate(-camPos.x, -camPos.y, -camPos.z);
 
-        Matrix4f mat = worldMatrices.peek().getPositionMatrix();
+        Matrix4f mat = ctxMatrices.peek().getPositionMatrix();
         long now = System.currentTimeMillis();
         int accent = UiConfig.theme().accent | 0xFF000000;
 
@@ -636,10 +635,10 @@ public final class PhantomVisuals {
                 int col = (alpha << 24) | (s.color & 0x00FFFFFF);
                 int coreWhite = (alpha << 24) | 0x00FFFFFF;
 
-                worldMatrices.push();
-                worldMatrices.translate(s.x, s.y, s.z);
-                worldMatrices.multiply(billRot);
-                Matrix4f sm = worldMatrices.peek().getPositionMatrix();
+                ctxMatrices.push();
+                ctxMatrices.translate(s.x, s.y, s.z);
+                ctxMatrices.multiply(billRot);
+                Matrix4f sm = ctxMatrices.peek().getPositionMatrix();
 
                 if (s.isFlake) {
                     drawFlakeDiamond(sm, buffer, size, col);
@@ -648,10 +647,12 @@ public final class PhantomVisuals {
                     drawStarSpike(sm, buffer, size, size * 0.24f, col);
                     drawStarSpike(sm, buffer, size * 0.58f, size * 0.15f, coreWhite);
                 }
-                worldMatrices.pop();
+                ctxMatrices.pop();
                 hasVertices = true;
             }
         }
+
+        ctxMatrices.pop();
 
         if (hasVertices && consumers instanceof VertexConsumerProvider.Immediate imm) {
             imm.draw(layer);
