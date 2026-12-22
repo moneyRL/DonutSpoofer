@@ -68,8 +68,6 @@ public final class MoneyFormatter {
         }
     }
 
-    // --- Added methods for ClientPlayNetworkHandlerMixin ---
-
     public static String formatPayAmount(double amount) {
         return formatScoreboard(amount);
     }
@@ -78,7 +76,9 @@ public final class MoneyFormatter {
         return formatScoreboard(amount);
     }
 
+    // Full comma-separated number for /money (e.g. 284,921,123,732)
     public static String formatFull(double amount) {
-        return formatScoreboard(amount);
+        if (amount < 0) amount = 0;
+        return String.format(Locale.US, "%,.0f", Math.floor(amount));
     }
 }
