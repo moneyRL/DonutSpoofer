@@ -4,7 +4,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
 import net.minecraft.text.Text;
+import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 
 import java.util.ArrayList;
@@ -18,6 +20,7 @@ public final class FakePayManager {
     private FakePayManager() {}
 
     private static final Random RNG = new Random();
+    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x0FBE0B);
 
     private static final String[] FALLBACK_IGNS = {
         ".moneyRL2808", "xVortexPvP", "KairoMC_", "NotZayden", "qLukas",
@@ -34,12 +37,14 @@ public final class FakePayManager {
     }
 
     public static void tick(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null) {
+        if (mc.player == null || mc.world == null || mc.currentScreen != null) {
             payKeyWasDown = false;
             return;
         }
 
-        if (SpooferConfig.fakePay && mc.currentScreen == null && SpooferConfig.fakePayKey > 0) {
+        // Only trigger on a fresh key press while Fake Pay is enabled.
+        // No auto timer, no trigger on world join.
+        if (SpooferConfig.fakePay && SpooferConfig.fakePayKey > 0) {
             boolean isDown = InputUtil.isKeyPressed(mc.getWindow(), SpooferConfig.fakePayKey);
             if (isDown && !payKeyWasDown) {
                 triggerFakePay();
@@ -66,7 +71,7 @@ public final class FakePayManager {
 
         MutableText msg = Text.empty()
             .append(Text.literal(sender + " paid you ").formatted(Formatting.WHITE))
-            .append(Text.literal("$").formatted(Formatting.GREEN))
+            .append(Text.literal("$").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
             .append(Text.literal(" " + millions + "M").formatted(Formatting.WHITE));
 
         isInjectingFakeMessage = true;
