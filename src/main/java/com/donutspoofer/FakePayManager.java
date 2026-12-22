@@ -20,7 +20,7 @@ public final class FakePayManager {
     private FakePayManager() {}
 
     private static final Random RNG = new Random();
-    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x0FBE0B);
+    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x00FF00);
 
     private static final String[] FALLBACK_IGNS = {
         ".moneyRL2808", "xVortexPvP", "KairoMC_", "NotZayden", "qLukas",
@@ -38,13 +38,10 @@ public final class FakePayManager {
 
     public static void tick(MinecraftClient mc) {
         if (mc.player == null || mc.world == null || mc.currentScreen != null) {
-            // Require a fresh key press after closing a screen or joining the world
             payKeyWasDown = true;
             return;
         }
 
-        // Only trigger on a fresh key press when Fake Pay is enabled.
-        // No auto-interval timer, no trigger on world join.
         if (SpooferConfig.fakePay && SpooferConfig.fakePayKey > 0) {
             boolean isDown = InputUtil.isKeyPressed(mc.getWindow(), SpooferConfig.fakePayKey);
             if (isDown && !payKeyWasDown) {
