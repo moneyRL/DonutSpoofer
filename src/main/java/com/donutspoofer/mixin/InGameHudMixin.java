@@ -19,8 +19,7 @@ import java.util.regex.Pattern;
 
 @Mixin(InGameHud.class)
 public class InGameHudMixin {
-    // Exact DonutSMP green (#0FBE0B)
-    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x0FBE0B);
+    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x00FF00);
     private static final TextColor BRIGHT_YELLOW = TextColor.fromRgb(0xFFFF00);
     private static final Pattern PLAYTIME_PATTERN = Pattern.compile("(?i).*\\d+\\s*d.*\\d+\\s*h.*");
 
@@ -44,7 +43,6 @@ public class InGameHudMixin {
         if (SpooferConfig.enabled) {
             String plain = Formatting.strip(text.getString()).trim();
 
-            // Money line: exact DonutSMP green "$ " + white balance
             if (plain.contains("$")) {
                 MutableText spoofed = Text.literal("$ ")
                     .setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false))
@@ -54,7 +52,6 @@ public class InGameHudMixin {
                 return;
             }
 
-            // Playtime line: bright pure yellow clock + white "Xd Yh"
             if (PLAYTIME_PATTERN.matcher(plain).matches()) {
                 String newPlaytime = SpooferConfig.spoofPlaytimeDays + "d " + SpooferConfig.spoofPlaytimeHours + "h";
                 MutableText spoofed = replaceWithIconColor(text, newPlaytime, BRIGHT_YELLOW);
