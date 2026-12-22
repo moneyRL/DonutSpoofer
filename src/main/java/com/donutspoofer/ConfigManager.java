@@ -3,6 +3,7 @@ package com.donutspoofer;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
+import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,6 +27,8 @@ public class ConfigManager {
                     SpooferConfig.soundEnabled = data.soundEnabled;
                     SpooferConfig.fakeElytra = data.fakeElytra;
                     SpooferConfig.elytraPrice = data.elytraPrice > 0 ? data.elytraPrice : 722_000_000.0;
+                    SpooferConfig.fakePay = data.fakePay;
+                    SpooferConfig.fakePayKey = data.fakePayKey != 0 ? data.fakePayKey : GLFW.GLFW_KEY_G;
                 }
             } catch (IOException e) {
                 System.out.println("[Lumen] Config load failed: " + e.getMessage());
@@ -48,6 +51,8 @@ public class ConfigManager {
         data.soundEnabled = SpooferConfig.soundEnabled;
         data.fakeElytra = SpooferConfig.fakeElytra;
         data.elytraPrice = SpooferConfig.elytraPrice;
+        data.fakePay = SpooferConfig.fakePay;
+        data.fakePayKey = SpooferConfig.fakePayKey;
         try {
             Files.createDirectories(CONFIG_PATH.getParent());
             Files.writeString(CONFIG_PATH, GSON.toJson(data));
@@ -66,5 +71,7 @@ public class ConfigManager {
         boolean soundEnabled;
         boolean fakeElytra;
         double elytraPrice;
+        boolean fakePay;
+        int fakePayKey;
     }
 }
