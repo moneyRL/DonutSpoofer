@@ -237,11 +237,7 @@ public class SpooferScreen extends Screen {
                 PhantomConfig.save();
             }
             case "Spoofer" -> { SpooferConfig.enabled = !SpooferConfig.enabled; ConfigManager.save(); }
-            case "Fake Pay" -> {
-                SpooferConfig.fakePay = !SpooferConfig.fakePay;
-                if (SpooferConfig.fakePay) FakePayManager.triggerFakePay();
-                ConfigManager.save();
-            }
+            case "Fake Pay" -> { SpooferConfig.fakePay = !SpooferConfig.fakePay; ConfigManager.save(); }
             case "Fake Elytra" -> { SpooferConfig.fakeElytra = !SpooferConfig.fakeElytra; ConfigManager.save(); }
             default -> {
                 HudElement e = findHud(hudId(mod));
