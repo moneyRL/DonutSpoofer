@@ -107,6 +107,7 @@ public class SpooferScreen extends Screen {
                         new Mod("Custom Sky", true),
                         new Mod("Custom Skin", true),
                         new Mod("Spoofer", true),
+                        new Mod("Fake Pay", true),
                         new Mod("Fake Elytra", true)
                 }),
                 makePanel("panel_hud", "HUD", 160, 30, new Mod[]{
@@ -212,6 +213,7 @@ public class SpooferScreen extends Screen {
             case "Custom Sky" -> SpooferConfig.customSky;
             case "Custom Skin" -> SpooferConfig.customSkin;
             case "Spoofer" -> SpooferConfig.enabled;
+            case "Fake Pay" -> SpooferConfig.fakePay;
             case "Fake Elytra" -> SpooferConfig.fakeElytra;
             default -> {
                 HudElement e = findHud(hudId(mod));
@@ -236,6 +238,11 @@ public class SpooferScreen extends Screen {
                 PhantomConfig.save();
             }
             case "Spoofer" -> { SpooferConfig.enabled = !SpooferConfig.enabled; ConfigManager.save(); }
+            case "Fake Pay" -> {
+                SpooferConfig.fakePay = !SpooferConfig.fakePay;
+                if (SpooferConfig.fakePay) FakePayManager.triggerFakePay();
+                ConfigManager.save();
+            }
             case "Fake Elytra" -> { SpooferConfig.fakeElytra = !SpooferConfig.fakeElytra; ConfigManager.save(); }
             default -> {
                 HudElement e = findHud(hudId(mod));
@@ -272,6 +279,7 @@ public class SpooferScreen extends Screen {
             case "Custom Skin" -> 32;
             case "Hand Aura", "Floating Relics", "Trail" -> 26;
             case "Spoofer" -> 126;
+            case "Fake Pay" -> 54;
             case "Fake Elytra" -> 32;
             case "Watermark", "Coords" -> 52;
             case "Theme" -> 100;
@@ -610,93 +618,6 @@ public class SpooferScreen extends Screen {
         } else if ("Hand Aura".equals(m.name) || "Floating Relics".equals(m.name) || "Trail".equals(m.name)) {
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 8, COL_TEXT_DIM,
                     sx + 6, y + 11, "Uses active Client Theme color", NanoVGRenderer.ALIGN_LEFT);
-        } else if ("Custom FOV".equals(m.name)) {
-            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
-                    sx + 6, y + 11, "FOV", NanoVGRenderer.ALIGN_LEFT);
-            float fPlusX = sx + sw - 22;
-            float fMinusX = fPlusX - 58;
-            drawButton(fMinusX, y + 3, 16, 16, "-", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
-                if (b == 0) {
-                    SpooferConfig.customFovValue = Math.max(50.0f, SpooferConfig.customFovValue - 10.0f);
-                    PhantomConfig.save();
-                }
-            });
-            NanoVGRenderer.text(NanoVGRenderer.fontMed(), 9, COL_TEXT,
-                    fPlusX - 21, y + 11, Math.round(SpooferConfig.customFovValue) + "",
-                    NanoVGRenderer.ALIGN_CENTER);
-            drawButton(fPlusX, y + 3, 16, 16, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
-                if (b == 0) {
-                    SpooferConfig.customFovValue = Math.min(175.0f, SpooferConfig.customFovValue + 10.0f);
-                    PhantomConfig.save();
-                }
-            });
-            y += 24;
-
-            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
-                    sx + 6, y + 11, "Stretch", NanoVGRenderer.ALIGN_LEFT);
-            float stPlusX = sx + sw - 22;
-            float stMinusX = stPlusX - 58;
-            drawButton(stMinusX, y + 3, 16, 16, "-", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
-                if (b == 0) {
-                    SpooferConfig.fovStretch = Math.max(0.0f, Math.round((SpooferConfig.fovStretch - 0.1f) * 10f) / 10f);
-                    PhantomConfig.save();
-                }
-            });
-            NanoVGRenderer.text(NanoVGRenderer.fontMed(), 9, COL_TEXT,
-                    stPlusX - 21, y + 11, String.format(Locale.ROOT, "%.1fx", SpooferConfig.fovStretch),
-                    NanoVGRenderer.ALIGN_CENTER);
-            drawButton(stPlusX, y + 3, 16, 16, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
-                if (b == 0) {
-                    SpooferConfig.fovStretch = Math.min(1.5f, Math.round((SpooferConfig.fovStretch + 0.1f) * 10f) / 10f);
-                    PhantomConfig.save();
-                }
-            });
-
-        } else if ("Custom Sky".equals(m.name)) {
-            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
-                    sx + 6, y + 11, "Sky Mode", NanoVGRenderer.ALIGN_LEFT);
-            int skyIdx = MathHelper.clamp(SpooferConfig.skyMode, 0, PhantomVisuals.SKY_MODE_NAMES.length - 1);
-            drawButton(sx + sw - 74, y + 2, 68, 18, PhantomVisuals.SKY_MODE_NAMES[skyIdx],
-                    0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my,
-                    b -> {
-                        if (b == 0) {
-                            SpooferConfig.skyMode = (SpooferConfig.skyMode + 1) % PhantomVisuals.SKY_MODE_NAMES.length;
-                            PhantomConfig.save();
-                        }
-                    });
-            y += 24;
-
-            if (SpooferConfig.skyMode == 0) {
-                y = renderColorRow(sx, sw, y, "Top", SpooferConfig.skyColorTop, mx, my, col -> {
-                    SpooferConfig.skyColorTop = col;
-                    PhantomConfig.save();
-                });
-                y = renderColorRow(sx, sw, y, "Mid", SpooferConfig.skyColorMid, mx, my, col -> {
-                    SpooferConfig.skyColorMid = col;
-                    PhantomConfig.save();
-                });
-                renderColorRow(sx, sw, y, "Low", SpooferConfig.skyColorBot, mx, my, col -> {
-                    SpooferConfig.skyColorBot = col;
-                    PhantomConfig.save();
-                });
-            }
-
-        } else if ("Custom Skin".equals(m.name)) {
-            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
-                    sx + 6, y + 11, "Model", NanoVGRenderer.ALIGN_LEFT);
-            int skinIdx = MathHelper.clamp(SpooferConfig.customSkinModel, 0, CustomSkinRenderer.SKIN_NAMES.length - 1);
-            drawButton(sx + sw - 82, y + 2, 76, 18, CustomSkinRenderer.SKIN_NAMES[skinIdx],
-                    0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my,
-                    b -> {
-                        if (b == 0) {
-                            SpooferConfig.customSkinModel = (SpooferConfig.customSkinModel + 1) % CustomSkinRenderer.SKIN_NAMES.length;
-                            PhantomConfig.save();
-                        }
-                    });
-
-        } else if ("Hand Aura".equals(m.name) || "Floating Relics".equals(m.name) || "Trail".equals(m.name)) {
-            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 8, COL_TEXT_DIM,
-                    sx + 6, y + 11, "Uses active Client Theme color", NanoVGRenderer.ALIGN_LEFT);
         } else if ("Spoofer".equals(m.name)) {
             y = renderInput(sx + 6, y, sw - 12, "Name",
                     SpooferConfig.spoofName != null ? SpooferConfig.spoofName : "ab0dee", "Name", mx, my);
@@ -708,6 +629,31 @@ public class SpooferScreen extends Screen {
                     SpooferConfig.spoofPlaytimeHours, "Hours", mx, my);
             drawButton(sx + 6, y, sw - 12, 20, "Apply", acc, 0xFF7C96FF, 0xFFFFFFFF, mx, my,
                     b -> { if (b == 0) ConfigManager.save(); });
+
+        } else if ("Fake Pay".equals(m.name)) {
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Interval", NanoVGRenderer.ALIGN_LEFT);
+            float pPlusX = sx + sw - 22;
+            float pMinusX = pPlusX - 58;
+            drawButton(pMinusX, y + 3, 16, 16, "-", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
+                if (b == 0) {
+                    SpooferConfig.fakePayIntervalSec = Math.max(5, SpooferConfig.fakePayIntervalSec - 5);
+                    ConfigManager.save();
+                }
+            });
+            NanoVGRenderer.text(NanoVGRenderer.fontMed(), 9, COL_TEXT,
+                    pPlusX - 21, y + 11, SpooferConfig.fakePayIntervalSec + "s",
+                    NanoVGRenderer.ALIGN_CENTER);
+            drawButton(pPlusX, y + 3, 16, 16, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
+                if (b == 0) {
+                    SpooferConfig.fakePayIntervalSec = Math.min(120, SpooferConfig.fakePayIntervalSec + 5);
+                    ConfigManager.save();
+                }
+            });
+            y += 24;
+
+            drawButton(sx + 6, y, sw - 12, 18, "Pay Now (10M-200M)", acc, 0xFF7C96FF, 0xFFFFFFFF, mx, my,
+                    b -> { if (b == 0) FakePayManager.triggerFakePay(); });
 
         } else if ("Fake Elytra".equals(m.name)) {
             renderInput(sx + 6, y, sw - 12, "Price",
