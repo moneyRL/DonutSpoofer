@@ -19,6 +19,7 @@ public class SpooferClientMod implements ClientModInitializer {
         ElytraTooltipHandler.register();
         ClickGuiIntegration.register();
         PhantomVisuals.register();
+        ChatBalanceListener.register();
         DiscordRpcManager.init();
 
         KeyBinding openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
