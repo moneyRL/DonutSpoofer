@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PressableWidget.class)
 public abstract class PressableWidgetMixin extends ClickableWidget {
 
-    public PressableWidgetMixin(int x, int y, int width, int height, Text message) {
+    protected PressableWidgetMixin(int x, int y, int width, int height, Text message) {
         super(x, y, width, height, message);
     }
 
@@ -31,29 +31,15 @@ public abstract class PressableWidgetMixin extends ClickableWidget {
         );
 
         MinecraftClient client = MinecraftClient.getInstance();
-        int textColor = !this.active ? 0xFF708090 : (this.isHovered() ? 0xFFB0EEFF : 0xFFFFFFFF);
+        int textColor = !this.active ? 0xFF708090 : (this.isHovered() ? 0xFFA8F0FF : 0xFFFFFFFF);
+
+        Text message = this.getMessage();
+        int textWidth = client.textRenderer.getWidth(message);
+        int textX = this.getX() + (this.getWidth() - textWidth) / 2;
         int textY = this.getY() + (this.getHeight() - client.textRenderer.fontHeight) / 2;
 
-        // Square 20x20 icon buttons (Language / Accessibility) have long hidden narrator labels—show a clean glyph instead
-        if (this.getWidth() <= 36) {
-            String raw = this.getMessage().getString().toLowerCase();
-            String glyph = raw.contains("lang") ? "🌐" : (raw.contains("access") ? "✦" : "•");
-            context.drawCenteredTextWithShadow(
-                client.textRenderer,
-                glyph,
-                this.getX() + (this.getWidth() / 2),
-                textY,
-                textColor
-            );
-        } else {
-            context.drawCenteredTextWithShadow(
-                client.textRenderer,
-                this.getMessage(),
-                this.getX() + (this.getWidth() / 2),
-                textY,
-                textColor
-            );
-        }
+        context.drawTextWithShadow(client.textRenderer, message, textX, textY, textColor);
+
         ci.cancel();
     }
 }
