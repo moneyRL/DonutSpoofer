@@ -19,8 +19,8 @@ import java.util.regex.Pattern;
 
 @Mixin(InGameHud.class)
 public class InGameHudMixin {
-    // Matches DonutSMP's standard Formatting.GREEN (#55FF55)
-    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x55FF55);
+    // Exact DonutSMP green (#0FBE0B)
+    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x0FBE0B);
     private static final TextColor BRIGHT_YELLOW = TextColor.fromRgb(0xFFFF00);
     private static final Pattern PLAYTIME_PATTERN = Pattern.compile("(?i).*\\d+\\s*d.*\\d+\\s*h.*");
 
