@@ -26,7 +26,6 @@ public final class FakePayManager {
     };
 
     private static final Set<String> RECENT_SENDERS = new HashSet<>();
-    private static long nextAutoPayMs = 0L;
     private static boolean payKeyWasDown = false;
     private static boolean isInjectingFakeMessage = false;
 
@@ -36,12 +35,11 @@ public final class FakePayManager {
 
     public static void tick(MinecraftClient mc) {
         if (mc.player == null || mc.world == null) {
-            nextAutoPayMs = 0L;
             payKeyWasDown = false;
             return;
         }
 
-        if (mc.currentScreen == null && SpooferConfig.fakePayKey > 0) {
+        if (SpooferConfig.fakePay && mc.currentScreen == null && SpooferConfig.fakePayKey > 0) {
             boolean isDown = InputUtil.isKeyPressed(mc.getWindow(), SpooferConfig.fakePayKey);
             if (isDown && !payKeyWasDown) {
                 triggerFakePay();
@@ -49,21 +47,6 @@ public final class FakePayManager {
             payKeyWasDown = isDown;
         } else {
             payKeyWasDown = false;
-        }
-
-        if (!SpooferConfig.fakePay) {
-            nextAutoPayMs = 0L;
-            return;
-        }
-
-        long now = System.currentTimeMillis();
-        if (nextAutoPayMs == 0L) {
-            nextAutoPayMs = now + (SpooferConfig.fakePayIntervalSec * 1000L);
-            return;
-        }
-        if (now >= nextAutoPayMs) {
-            triggerFakePay();
-            nextAutoPayMs = now + (SpooferConfig.fakePayIntervalSec * 1000L);
         }
     }
 
