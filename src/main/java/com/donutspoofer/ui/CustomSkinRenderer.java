@@ -105,97 +105,257 @@ public final class CustomSkinRenderer {
 
         double timeSec = (System.currentTimeMillis() % 100000L) / 1000.0;
         float walkCycle = walking ? (float) Math.sin(timeSec * 11.0) : 0.0f;
-        float idleBob = (float) Math.sin(timeSec * Math.PI) * 0.02f;
+        float idleBob = (float) Math.sin(timeSec * Math.PI) * 0.015f;
 
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0f - bodyYaw));
         matrices.translate(0.0f, idleBob, 0.0f);
 
         if (modelIdx == 0 && tungTextureLoaded) {
-            RenderLayer layer = RenderLayers.entityCutoutNoCull(TUNG_TEX_ID);
-            VertexConsumer vc = consumers.getBuffer(layer);
-
-            float s = 1.0f / 16.0f;
-            matrices.scale(s, s, s);
-
-            drawTexturedCube(matrices, vc, -5f, 19.25f, -6f, 5f, 47.25f, 4f,
-                0, 0, 10, 28, 10, 0, 20, 28, 20, 0, 30, 28, 0, 28, 10, 56, 10, 28, 20, 38, 10, 28, 20, 38, light);
-            drawTexturedCube(matrices, vc, -1f, 38.2f, -6.8f, 1f, 44.2f, -4.8f,
-                37, 17, 39, 23, 39, 49, 41, 55, 49, 39, 51, 45, 45, 49, 47, 55, 32, 55, 34, 57, 57, 23, 59, 25, light);
-            drawTexturedCube(matrices, vc, -2f, 36.2f, -8.0f, 2f, 38.2f, -4.8f,
-                54, 51, 58, 53, 56, 35, 59, 37, 56, 21, 60, 23, 56, 37, 59, 39, 47, 49, 51, 52, 50, 0, 54, 3, light);
-            drawTexturedCube(matrices, vc, -3.5f, 40.75f, -6.05f, -1.5f, 42.75f, -6.02f,
-                18, 46, 20, 48, 0, 0, 1, 2, 26, 52, 28, 54, 0, 0, 1, 2, 0, 0, 2, 1, 0, 0, 2, 1, light);
-            drawTexturedCube(matrices, vc, 1.5f, 40.75f, -6.05f, 3.5f, 42.75f, -6.02f,
-                18, 46, 20, 48, 0, 0, 1, 2, 26, 52, 28, 54, 0, 0, 1, 2, 0, 0, 2, 1, 0, 0, 2, 1, light);
-            matrices.push();
-            matrices.translate(-2.5f, 19.75f, -1.0f);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(walkCycle * 34.0f));
-            matrices.translate(2.5f, -19.75f, 1.0f);
-            drawTexturedCube(matrices, vc, -3.75f, 2.25f, -2.25f, -1.25f, 20.25f, 0.5f,
-                24, 32, 27, 42, 27, 32, 30, 42, 30, 32, 33, 42, 33, 32, 36, 42, 54, 48, 57, 51, 10, 55, 13, 58, light);
-            drawTexturedCube(matrices, vc, -3.75f, 0.25f, -6.25f, -1.25f, 2.25f, 0.5f,
-                56, 45, 59, 47, 49, 26, 56, 28, 47, 56, 50, 58, 28, 49, 35, 51, 24, 42, 27, 49, 42, 25, 45, 32, light);
-            matrices.pop();
-
-            matrices.push();
-            matrices.translate(2.5f, 19.75f, -1.0f);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-walkCycle * 34.0f));
-            matrices.translate(-2.5f, -19.75f, 1.0f);
-            drawTexturedCube(matrices, vc, 1.25f, 2.25f, -2.25f, 3.75f, 20.25f, 0.5f,
-                34, 4, 37, 14, 34, 14, 37, 24, 36, 24, 39, 34, 36, 34, 39, 44, 56, 18, 59, 21, 19, 56, 22, 59, light);
-            drawTexturedCube(matrices, vc, 1.25f, 0.25f, -6.25f, 3.75f, 2.25f, 0.5f,
-                56, 53, 59, 55, 49, 28, 56, 30, 56, 55, 59, 57, 49, 37, 56, 39, 27, 42, 30, 49, 30, 42, 33, 49, light);
-            matrices.pop();
-
-            matrices.push();
-            matrices.translate(-5.5f, 32.75f, -1.0f);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-walkCycle * 28.0f));
-            matrices.translate(5.5f, -32.75f, 1.0f);
-            drawTexturedCube(matrices, vc, -7.75f, 13.5f, -2.5f, -5.0f, 33.25f, 0.5f,
-                30, 20, 33, 28, 30, 20, 33, 28, 30, 20, 33, 28, 30, 20, 33, 28, 53, 17, 56, 20, 20, 53, 23, 56, light);
-            matrices.pop();
-
-            matrices.push();
-            matrices.translate(5.5f, 32.75f, -1.0f);
-            float attackAngle = swing > 0.0f ? -MathHelper.sin(swing * (float) Math.PI) * 95.0f : (walkCycle * 28.0f);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(attackAngle));
-            matrices.translate(-5.5f, -32.75f, 1.0f);
-            drawTexturedCube(matrices, vc, 5.0f, 13.5f, -2.5f, 7.75f, 33.25f, 0.5f,
-                30, 20, 33, 28, 30, 20, 33, 28, 30, 20, 33, 28, 30, 20, 33, 28, 53, 17, 56, 20, 20, 53, 23, 56, light);
-            drawTexturedCube(matrices, vc, 5.25f, 14.5f, -6.25f, 6.75f, 16.0f, 6.25f,
-                32, 57, 34, 59, 37, 13, 50, 15, 34, 57, 36, 59, 37, 15, 50, 17, 10, 38, 12, 51, 12, 38, 14, 51, light);
-            drawTexturedCube(matrices, vc, 4.75f, 14.0f, -12.25f, 7.25f, 16.5f, -6.25f,
-                53, 33, 56, 36, 42, 32, 48, 35, 53, 45, 56, 48, 42, 35, 48, 38, 33, 42, 36, 48, 42, 38, 45, 44, light);
-            drawTexturedCube(matrices, vc, 4.25f, 13.5f, -27.75f, 7.75f, 17.0f, -12.25f,
-                46, 8, 50, 12, 20, 28, 36, 32, 14, 46, 18, 50, 30, 0, 46, 4, 30, 4, 34, 20, 20, 32, 24, 48, light);
-            matrices.pop();
-
-            if (consumers instanceof VertexConsumerProvider.Immediate imm) imm.draw(layer);
+            renderTungSahur(matrices, consumers, walkCycle, swing, light);
+        } else if (modelIdx == 1) {
+            renderDetailedCJ(matrices, consumers, walkCycle, swing);
         } else {
-            RenderLayer layer = RenderLayers.debugQuads();
-            VertexConsumer vc = consumers.getBuffer(layer);
-            boolean isSponge = (modelIdx == 2);
-
-            int headCol = isSponge ? 0xFFF7E633 : 0xFF5C3A21;
-            int bodyCol = isSponge ? 0xFFF7E633 : 0xFFF2F4F8;
-            int legCol  = isSponge ? 0xFF6B4226 : 0xFF234B82;
-
-            drawSolidBox(matrices, vc, -0.26f, 1.42f, -0.24f, 0.26f, 1.94f, 0.24f, headCol);
-            drawSolidBox(matrices, vc, -0.28f, 0.72f, -0.18f, 0.28f, 1.42f, 0.18f, bodyCol);
-            if (isSponge) {
-                drawSolidBox(matrices, vc, -0.28f, 0.62f, -0.18f, 0.28f, 0.76f, 0.18f, legCol);
-                drawSolidBox(matrices, vc, -0.05f, 0.78f, -0.19f, 0.05f, 1.05f, -0.18f, 0xFFE62E2D);
-            }
-            drawSolidBox(matrices, vc, -0.24f, 0.0f, -0.14f, -0.03f, 0.72f, 0.14f, legCol);
-            drawSolidBox(matrices, vc, 0.03f, 0.0f, -0.14f, 0.24f, 0.72f, 0.14f, legCol);
-            drawSolidBox(matrices, vc, -0.44f, 0.76f, -0.12f, -0.28f, 1.40f, 0.12f, headCol);
-            drawSolidBox(matrices, vc, 0.28f, 0.76f, -0.12f, 0.44f, 1.40f, 0.12f, headCol);
-
-            if (consumers instanceof VertexConsumerProvider.Immediate imm) imm.draw(layer);
+            renderDetailedSpongeBob(matrices, consumers, walkCycle, swing);
         }
 
         matrices.pop();
+    }
+
+    private static void renderTungSahur(MatrixStack matrices, VertexConsumerProvider consumers,
+                                        float walkCycle, float swing, int light) {
+        RenderLayer layer = RenderLayers.entityCutoutNoCull(TUNG_TEX_ID);
+        VertexConsumer vc = consumers.getBuffer(layer);
+
+        float s = 1.0f / 16.0f;
+        matrices.scale(s, s, s);
+
+        drawTexturedCube(matrices, vc, -5f, 19.25f, -6f, 5f, 47.25f, 4f,
+            0, 0, 10, 28, 10, 0, 20, 28, 20, 0, 30, 28, 0, 28, 10, 56, 10, 28, 20, 38, 10, 28, 20, 38, light);
+        drawTexturedCube(matrices, vc, -1f, 38.2f, -6.8f, 1f, 44.2f, -4.8f,
+            37, 17, 39, 23, 39, 49, 41, 55, 49, 39, 51, 45, 45, 49, 47, 55, 32, 55, 34, 57, 57, 23, 59, 25, light);
+        drawTexturedCube(matrices, vc, -2f, 36.2f, -8.0f, 2f, 38.2f, -4.8f,
+            54, 51, 58, 53, 56, 35, 59, 37, 56, 21, 60, 23, 56, 37, 59, 39, 47, 49, 51, 52, 50, 0, 54, 3, light);
+        drawTexturedCube(matrices, vc, -3.5f, 40.75f, -6.05f, -1.5f, 42.75f, -6.02f,
+            18, 46, 20, 48, 0, 0, 1, 2, 26, 52, 28, 54, 0, 0, 1, 2, 0, 0, 2, 1, 0, 0, 2, 1, light);
+        drawTexturedCube(matrices, vc, 1.5f, 40.75f, -6.05f, 3.5f, 42.75f, -6.02f,
+            18, 46, 20, 48, 0, 0, 1, 2, 26, 52, 28, 54, 0, 0, 1, 2, 0, 0, 2, 1, 0, 0, 2, 1, light);
+
+        matrices.push();
+        matrices.translate(-2.5f, 19.75f, -1.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(walkCycle * 34.0f));
+        matrices.translate(2.5f, -19.75f, 1.0f);
+        drawTexturedCube(matrices, vc, -3.75f, 2.25f, -2.25f, -1.25f, 20.25f, 0.5f,
+            24, 32, 27, 42, 27, 32, 30, 42, 30, 32, 33, 42, 33, 32, 36, 42, 54, 48, 57, 51, 10, 55, 13, 58, light);
+        drawTexturedCube(matrices, vc, -3.75f, 0.25f, -6.25f, -1.25f, 2.25f, 0.5f,
+            56, 45, 59, 47, 49, 26, 56, 28, 47, 56, 50, 58, 28, 49, 35, 51, 24, 42, 27, 49, 42, 25, 45, 32, light);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(2.5f, 19.75f, -1.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-walkCycle * 34.0f));
+        matrices.translate(-2.5f, -19.75f, 1.0f);
+        drawTexturedCube(matrices, vc, 1.25f, 2.25f, -2.25f, 3.75f, 20.25f, 0.5f,
+            34, 4, 37, 14, 34, 14, 37, 24, 36, 24, 39, 34, 36, 34, 39, 44, 56, 18, 59, 21, 19, 56, 22, 59, light);
+        drawTexturedCube(matrices, vc, 1.25f, 0.25f, -6.25f, 3.75f, 2.25f, 0.5f,
+            56, 53, 59, 55, 49, 28, 56, 30, 56, 55, 59, 57, 49, 37, 56, 39, 27, 42, 30, 49, 30, 42, 33, 49, light);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(-5.5f, 32.75f, -1.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-walkCycle * 28.0f));
+        matrices.translate(5.5f, -32.75f, 1.0f);
+        drawTexturedCube(matrices, vc, -7.75f, 13.5f, -2.5f, -5.0f, 33.25f, 0.5f,
+            30, 20, 33, 28, 30, 20, 33, 28, 30, 20, 33, 28, 30, 20, 33, 28, 53, 17, 56, 20, 20, 53, 23, 56, light);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(5.5f, 32.75f, -1.0f);
+        float attackAngle = swing > 0.0f ? -MathHelper.sin(swing * (float) Math.PI) * 95.0f : (walkCycle * 28.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(attackAngle));
+        matrices.translate(-5.5f, -32.75f, 1.0f);
+        drawTexturedCube(matrices, vc, 5.0f, 13.5f, -2.5f, 7.75f, 33.25f, 0.5f,
+            30, 20, 33, 28, 30, 20, 33, 28, 30, 20, 33, 28, 30, 20, 33, 28, 53, 17, 56, 20, 20, 53, 23, 56, light);
+        drawTexturedCube(matrices, vc, 5.25f, 14.5f, -6.25f, 6.75f, 16.0f, 6.25f,
+            32, 57, 34, 59, 37, 13, 50, 15, 34, 57, 36, 59, 37, 15, 50, 17, 10, 38, 12, 51, 12, 38, 14, 51, light);
+        drawTexturedCube(matrices, vc, 4.75f, 14.0f, -12.25f, 7.25f, 16.5f, -6.25f,
+            53, 33, 56, 36, 42, 32, 48, 35, 53, 45, 56, 48, 42, 35, 48, 38, 33, 42, 36, 48, 42, 38, 45, 44, light);
+        drawTexturedCube(matrices, vc, 4.25f, 13.5f, -27.75f, 7.75f, 17.0f, -12.25f,
+            46, 8, 50, 12, 20, 28, 36, 32, 14, 46, 18, 50, 30, 0, 46, 4, 30, 4, 34, 20, 20, 32, 24, 48, light);
+        matrices.pop();
+
+        if (consumers instanceof VertexConsumerProvider.Immediate imm) imm.draw(layer);
+    }
+    private static void renderDetailedCJ(MatrixStack matrices, VertexConsumerProvider consumers,
+                                         float walkCycle, float swing) {
+        RenderLayer layer = RenderLayers.debugQuads();
+        VertexConsumer vc = consumers.getBuffer(layer);
+
+        int skin = 0xFF5A3722;
+        int skinDark = 0xFF472A18;
+        int hair = 0xFF141214;
+        int tankTop = 0xFFF4F6FA;
+        int tankShade = 0xFFD9DEE8;
+        int jeans = 0xFF1E3F6E;
+        int jeansPocket = 0xFF163156;
+        int belt = 0xFF18181D;
+        int buckle = 0xFFEAB308;
+        int shoeWhite = 0xFFF8FAFC;
+        int shoeBlack = 0xFF1A1C22;
+        int goldWatch = 0xFFFACC15;
+
+        drawSolidBox(matrices, vc, -0.24f, 1.44f, -0.22f, 0.24f, 1.92f, 0.22f, skin);
+        drawSolidBox(matrices, vc, -0.25f, 1.84f, -0.23f, 0.25f, 1.95f, 0.23f, hair);
+        drawSolidBox(matrices, vc, -0.25f, 1.72f, -0.02f, 0.25f, 1.85f, 0.23f, hair);
+        drawSolidBox(matrices, vc, -0.17f, 1.74f, -0.23f, -0.05f, 1.77f, -0.22f, hair);
+        drawSolidBox(matrices, vc, 0.05f, 1.74f, -0.23f, 0.17f, 1.77f, -0.22f, hair);
+        drawSolidBox(matrices, vc, -0.15f, 1.69f, -0.23f, -0.06f, 1.73f, -0.22f, 0xFFFFFFFF);
+        drawSolidBox(matrices, vc, 0.06f, 1.69f, -0.23f, 0.15f, 1.73f, -0.22f, 0xFFFFFFFF);
+        drawSolidBox(matrices, vc, -0.12f, 1.69f, -0.235f, -0.08f, 1.73f, -0.225f, hair);
+        drawSolidBox(matrices, vc, 0.08f, 1.69f, -0.235f, 0.12f, 1.73f, -0.225f, hair);
+        drawSolidBox(matrices, vc, -0.04f, 1.61f, -0.25f, 0.04f, 1.69f, -0.22f, skinDark);
+        drawSolidBox(matrices, vc, -0.09f, 1.54f, -0.23f, 0.09f, 1.57f, -0.22f, hair);
+        drawSolidBox(matrices, vc, -0.06f, 1.46f, -0.23f, 0.06f, 1.51f, -0.22f, hair);
+
+        drawSolidBox(matrices, vc, -0.10f, 1.38f, -0.09f, 0.10f, 1.45f, 0.09f, skinDark);
+        drawSolidBox(matrices, vc, -0.26f, 0.78f, -0.16f, 0.26f, 1.38f, 0.16f, tankTop);
+        drawSolidBox(matrices, vc, -0.14f, 1.24f, -0.165f, 0.14f, 1.39f, -0.155f, skin);
+        drawSolidBox(matrices, vc, -0.265f, 0.78f, -0.15f, -0.23f, 1.37f, 0.15f, tankShade);
+        drawSolidBox(matrices, vc, 0.23f, 0.78f, -0.15f, 0.265f, 1.37f, 0.15f, tankShade);
+        drawSolidBox(matrices, vc, -0.265f, 0.74f, -0.165f, 0.265f, 0.79f, 0.165f, belt);
+        drawSolidBox(matrices, vc, -0.05f, 0.735f, -0.172f, 0.05f, 0.795f, -0.162f, buckle);
+
+        matrices.push();
+        matrices.translate(-0.34f, 1.34f, 0.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-walkCycle * 30.0f));
+        matrices.translate(0.34f, -1.34f, 0.0f);
+        drawSolidBox(matrices, vc, -0.42f, 0.76f, -0.10f, -0.26f, 1.38f, 0.10f, skin);
+        drawSolidBox(matrices, vc, -0.425f, 0.86f, -0.105f, -0.255f, 0.90f, 0.105f, goldWatch);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(0.34f, 1.34f, 0.0f);
+        float armAngle = swing > 0.0f ? -MathHelper.sin(swing * (float) Math.PI) * 85.0f : (walkCycle * 30.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(armAngle));
+        matrices.translate(-0.34f, -1.34f, 0.0f);
+        drawSolidBox(matrices, vc, 0.26f, 0.76f, -0.10f, 0.42f, 1.38f, 0.10f, skin);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(-0.13f, 0.74f, 0.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(walkCycle * 34.0f));
+        matrices.translate(0.13f, -0.74f, 0.0f);
+        drawSolidBox(matrices, vc, -0.25f, 0.12f, -0.15f, -0.02f, 0.74f, 0.15f, jeans);
+        drawSolidBox(matrices, vc, -0.255f, 0.42f, -0.10f, -0.245f, 0.62f, 0.10f, jeansPocket);
+        drawSolidBox(matrices, vc, -0.25f, 0.0f, -0.21f, -0.02f, 0.12f, 0.15f, shoeWhite);
+        drawSolidBox(matrices, vc, -0.255f, 0.04f, -0.12f, -0.015f, 0.09f, 0.04f, shoeBlack);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(0.13f, 0.74f, 0.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-walkCycle * 34.0f));
+        matrices.translate(-0.13f, -0.74f, 0.0f);
+        drawSolidBox(matrices, vc, 0.02f, 0.12f, -0.15f, 0.25f, 0.74f, 0.15f, jeans);
+        drawSolidBox(matrices, vc, 0.245f, 0.42f, -0.10f, 0.255f, 0.62f, 0.10f, jeansPocket);
+        drawSolidBox(matrices, vc, 0.02f, 0.0f, -0.21f, 0.25f, 0.12f, 0.15f, shoeWhite);
+        drawSolidBox(matrices, vc, 0.015f, 0.04f, -0.12f, 0.255f, 0.09f, 0.04f, shoeBlack);
+        matrices.pop();
+
+        if (consumers instanceof VertexConsumerProvider.Immediate imm) imm.draw(layer);
+    }
+    private static void renderDetailedSpongeBob(MatrixStack matrices, VertexConsumerProvider consumers,
+                                                float walkCycle, float swing) {
+        RenderLayer layer = RenderLayers.debugQuads();
+        VertexConsumer vc = consumers.getBuffer(layer);
+
+        int yellow = 0xFFFDE02D;
+        int yellowRim = 0xFFE5C419;
+        int pore = 0xFFB89E14;
+        int shirt = 0xFFFFFFFF;
+        int tieRed = 0xFFE11D2E;
+        int pants = 0xFF6B3F1D;
+        int beltBlack = 0xFF14151A;
+        int eyeBlue = 0xFF2596FF;
+        int cheekPink = 0xFFF472B6;
+        int shoeBlack = 0xFF111216;
+
+        drawSolidBox(matrices, vc, -0.36f, 0.76f, -0.20f, 0.36f, 1.88f, 0.20f, yellow);
+        drawSolidBox(matrices, vc, -0.37f, 1.85f, -0.21f, 0.37f, 1.90f, 0.21f, yellowRim);
+
+        drawSolidBox(matrices, vc, -0.30f, 1.66f, -0.205f, -0.22f, 1.75f, -0.195f, pore);
+        drawSolidBox(matrices, vc, 0.23f, 1.62f, -0.205f, 0.31f, 1.71f, -0.195f, pore);
+        drawSolidBox(matrices, vc, -0.29f, 0.92f, -0.205f, -0.21f, 1.00f, -0.195f, pore);
+        drawSolidBox(matrices, vc, 0.22f, 0.95f, -0.205f, 0.30f, 1.04f, -0.195f, pore);
+
+        drawSolidBox(matrices, vc, -0.22f, 1.38f, -0.215f, -0.02f, 1.60f, -0.195f, 0xFFFFFFFF);
+        drawSolidBox(matrices, vc, 0.02f, 1.38f, -0.215f, 0.22f, 1.60f, -0.195f, 0xFFFFFFFF);
+        drawSolidBox(matrices, vc, -0.16f, 1.43f, -0.22f, -0.06f, 1.53f, -0.205f, eyeBlue);
+        drawSolidBox(matrices, vc, 0.06f, 1.43f, -0.22f, 0.16f, 1.53f, -0.205f, eyeBlue);
+        drawSolidBox(matrices, vc, -0.13f, 1.46f, -0.225f, -0.09f, 1.50f, -0.21f, 0xFF000000);
+        drawSolidBox(matrices, vc, 0.09f, 1.46f, -0.225f, 0.13f, 1.50f, -0.21f, 0xFF000000);
+
+        drawSolidBox(matrices, vc, -0.19f, 1.60f, -0.21f, -0.16f, 1.66f, -0.20f, 0xFF000000);
+        drawSolidBox(matrices, vc, -0.13f, 1.60f, -0.21f, -0.10f, 1.67f, -0.20f, 0xFF000000);
+        drawSolidBox(matrices, vc, -0.07f, 1.60f, -0.21f, -0.04f, 1.66f, -0.20f, 0xFF000000);
+        drawSolidBox(matrices, vc, 0.04f, 1.60f, -0.21f, 0.07f, 1.66f, -0.20f, 0xFF000000);
+        drawSolidBox(matrices, vc, 0.10f, 1.60f, -0.21f, 0.13f, 1.67f, -0.20f, 0xFF000000);
+        drawSolidBox(matrices, vc, 0.16f, 1.60f, -0.21f, 0.19f, 1.66f, -0.20f, 0xFF000000);
+
+        drawSolidBox(matrices, vc, -0.04f, 1.32f, -0.32f, 0.04f, 1.40f, -0.20f, yellowRim);
+        drawSolidBox(matrices, vc, -0.26f, 1.24f, -0.21f, -0.17f, 1.32f, -0.20f, cheekPink);
+        drawSolidBox(matrices, vc, 0.17f, 1.24f, -0.21f, 0.26f, 1.32f, -0.20f, cheekPink);
+        drawSolidBox(matrices, vc, -0.16f, 1.15f, -0.21f, 0.16f, 1.19f, -0.20f, 0xFF7F1D1D);
+        drawSolidBox(matrices, vc, -0.09f, 1.08f, -0.215f, -0.015f, 1.15f, -0.20f, 0xFFFFFFFF);
+        drawSolidBox(matrices, vc, 0.015f, 1.08f, -0.215f, 0.09f, 1.15f, -0.20f, 0xFFFFFFFF);
+
+        drawSolidBox(matrices, vc, -0.365f, 0.64f, -0.205f, 0.365f, 0.78f, 0.205f, shirt);
+        drawSolidBox(matrices, vc, -0.04f, 0.70f, -0.215f, 0.04f, 0.77f, -0.205f, tieRed);
+        drawSolidBox(matrices, vc, -0.055f, 0.54f, -0.215f, 0.055f, 0.70f, -0.205f, tieRed);
+        drawSolidBox(matrices, vc, -0.365f, 0.44f, -0.205f, 0.365f, 0.64f, 0.205f, pants);
+        for (float bx : new float[]{-0.28f, -0.10f, 0.08f, 0.26f}) {
+            drawSolidBox(matrices, vc, bx - 0.04f, 0.59f, -0.212f, bx + 0.04f, 0.63f, -0.202f, beltBlack);
+        }
+
+        matrices.push();
+        matrices.translate(-0.42f, 1.04f, 0.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-walkCycle * 30.0f));
+        matrices.translate(0.42f, -1.04f, 0.0f);
+        drawSolidBox(matrices, vc, -0.47f, 0.94f, -0.07f, -0.365f, 1.08f, 0.07f, shirt);
+        drawSolidBox(matrices, vc, -0.45f, 0.52f, -0.045f, -0.38f, 0.94f, 0.045f, yellow);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(0.42f, 1.04f, 0.0f);
+        float armAngle = swing > 0.0f ? -MathHelper.sin(swing * (float) Math.PI) * 85.0f : (walkCycle * 30.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(armAngle));
+        matrices.translate(-0.42f, -1.04f, 0.0f);
+        drawSolidBox(matrices, vc, 0.365f, 0.94f, -0.07f, 0.47f, 1.08f, 0.07f, shirt);
+        drawSolidBox(matrices, vc, 0.38f, 0.52f, -0.045f, 0.45f, 0.94f, 0.045f, yellow);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(-0.16f, 0.44f, 0.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(walkCycle * 34.0f));
+        matrices.translate(0.16f, -0.44f, 0.0f);
+        drawSolidBox(matrices, vc, -0.21f, 0.36f, -0.06f, -0.11f, 0.44f, 0.06f, pants);
+        drawSolidBox(matrices, vc, -0.195f, 0.20f, -0.04f, -0.125f, 0.36f, 0.04f, yellow);
+        drawSolidBox(matrices, vc, -0.20f, 0.10f, -0.045f, -0.12f, 0.20f, 0.045f, 0xFFFFFFFF);
+        drawSolidBox(matrices, vc, -0.205f, 0.16f, -0.05f, -0.115f, 0.18f, 0.05f, tieRed);
+        drawSolidBox(matrices, vc, -0.23f, 0.0f, -0.17f, -0.09f, 0.10f, 0.09f, shoeBlack);
+        matrices.pop();
+
+        matrices.push();
+        matrices.translate(0.16f, 0.44f, 0.0f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-walkCycle * 34.0f));
+        matrices.translate(-0.16f, -0.44f, 0.0f);
+        drawSolidBox(matrices, vc, 0.11f, 0.36f, -0.06f, 0.21f, 0.44f, 0.06f, pants);
+        drawSolidBox(matrices, vc, 0.125f, 0.20f, -0.04f, 0.195f, 0.36f, 0.04f, yellow);
+        drawSolidBox(matrices, vc, 0.12f, 0.10f, -0.045f, 0.20f, 0.20f, 0.045f, 0xFFFFFFFF);
+        drawSolidBox(matrices, vc, 0.115f, 0.16f, -0.05f, 0.205f, 0.18f, 0.05f, tieRed);
+        drawSolidBox(matrices, vc, 0.09f, 0.0f, -0.17f, 0.23f, 0.10f, 0.09f, shoeBlack);
+        matrices.pop();
+
+        if (consumers instanceof VertexConsumerProvider.Immediate imm) imm.draw(layer);
     }
     private static void drawTexturedCube(
         MatrixStack matrices, VertexConsumer vc,
