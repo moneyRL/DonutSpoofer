@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
@@ -34,7 +35,10 @@ public abstract class CustomSkinMixin<T extends LivingEntity, S extends LivingEn
     ) {
         if (!SpooferConfig.customSkin) return;
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player != null && state != null && state.id == mc.player.getId()) {
+        if (mc.player == null || state == null) return;
+
+        if (state instanceof PlayerEntityRenderState playerState
+                && playerState.id == mc.player.getId()) {
             ci.cancel();
         }
     }
