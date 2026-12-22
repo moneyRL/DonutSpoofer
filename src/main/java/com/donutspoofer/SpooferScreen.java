@@ -60,6 +60,7 @@ public class SpooferScreen extends Screen {
     private String activeInput = null;
     private String inputBuffer = "";
     private boolean bindingButterflyKey = false;
+    private boolean bindingFakePayKey = false;
 
     private Panel draggingPanel;
     private int dragOffsetX, dragOffsetY;
@@ -121,6 +122,7 @@ public class SpooferScreen extends Screen {
         };
         UiConfig.theme().accent = accent();
     }
+
     private Panel makePanel(String id, String title, int defaultX, int defaultY, Mod[] mods) {
         Panel p = new Panel(id);
         p.title = title;
@@ -232,9 +234,6 @@ public class SpooferScreen extends Screen {
             case "Custom Sky" -> { SpooferConfig.customSky = !SpooferConfig.customSky; PhantomConfig.save(); }
             case "Custom Skin" -> {
                 SpooferConfig.customSkin = !SpooferConfig.customSkin;
-                if (MinecraftClient.getInstance().player != null) {
-                    MinecraftClient.getInstance().player.setInvisible(SpooferConfig.customSkin);
-                }
                 PhantomConfig.save();
             }
             case "Spoofer" -> { SpooferConfig.enabled = !SpooferConfig.enabled; ConfigManager.save(); }
@@ -254,10 +253,12 @@ public class SpooferScreen extends Screen {
             }
         }
     }
+
     private void toggleExpanded(String name) {
         expandedModule = name.equals(expandedModule) ? null : name;
         activeInput = null;
         bindingButterflyKey = false;
+        bindingFakePayKey = false;
     }
 
     private void onRowClick(Mod m, int button) {
@@ -279,7 +280,7 @@ public class SpooferScreen extends Screen {
             case "Custom Skin" -> 32;
             case "Hand Aura", "Floating Relics", "Trail" -> 26;
             case "Spoofer" -> 126;
-            case "Fake Pay" -> 54;
+            case "Fake Pay" -> 78;
             case "Fake Elytra" -> 32;
             case "Watermark", "Coords" -> 52;
             case "Theme" -> 100;
@@ -425,6 +426,7 @@ public class SpooferScreen extends Screen {
 
         regions.add(new Region(p.x + 2, rowY, p.width - 4, 22, b -> onRowClick(m, b)));
     }
+
     private void drawPill(float x, float y, boolean on) {
         float pillW = 20, pillH = 10;
         NanoVGRenderer.roundedRect(x, y, pillW, pillH, pillH / 2f, on ? accent() : 0xFF373B47);
@@ -515,7 +517,7 @@ public class SpooferScreen extends Screen {
                     bindingButterflyKey ? acc : 0xFF1F2430,
                     0xFF2A2F3B,
                     bindingButterflyKey ? 0xFF101014 : COL_TEXT, mx, my,
-                    b -> { if (b == 0) bindingButterflyKey = !bindingButterflyKey; });
+                    b -> { if (b == 0) { bindingButterflyKey = !bindingButterflyKey; bindingFakePayKey = false; } });
             y += 24;
 
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
@@ -531,6 +533,7 @@ public class SpooferScreen extends Screen {
 
             drawButton(sx + 6, y, sw - 12, 18, "Test Spin", acc, 0xFF7C96FF, 0xFFFFFFFF, mx, my,
                     b -> { if (b == 0) PhantomVisuals.triggerButterflySpin(); });
+
         } else if ("Custom FOV".equals(m.name)) {
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
                     sx + 6, y + 11, "FOV", NanoVGRenderer.ALIGN_LEFT);
@@ -618,6 +621,7 @@ public class SpooferScreen extends Screen {
         } else if ("Hand Aura".equals(m.name) || "Floating Relics".equals(m.name) || "Trail".equals(m.name)) {
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 8, COL_TEXT_DIM,
                     sx + 6, y + 11, "Uses active Client Theme color", NanoVGRenderer.ALIGN_LEFT);
+
         } else if ("Spoofer".equals(m.name)) {
             y = renderInput(sx + 6, y, sw - 12, "Name",
                     SpooferConfig.spoofName != null ? SpooferConfig.spoofName : "ab0dee", "Name", mx, my);
@@ -652,6 +656,16 @@ public class SpooferScreen extends Screen {
             });
             y += 24;
 
+            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
+                    sx + 6, y + 11, "Pay Key", NanoVGRenderer.ALIGN_LEFT);
+            String payBindText = bindingFakePayKey ? "Press key..." : keyName(SpooferConfig.fakePayKey);
+            drawButton(sx + sw - 58, y + 2, 52, 18, payBindText,
+                    bindingFakePayKey ? acc : 0xFF1F2430,
+                    0xFF2A2F3B,
+                    bindingFakePayKey ? 0xFF101014 : COL_TEXT, mx, my,
+                    b -> { if (b == 0) { bindingFakePayKey = !bindingFakePayKey; bindingButterflyKey = false; } });
+            y += 24;
+
             drawButton(sx + 6, y, sw - 12, 18, "Pay Now (10M-200M)", acc, 0xFF7C96FF, 0xFFFFFFFF, mx, my,
                     b -> { if (b == 0) FakePayManager.triggerFakePay(); });
 
@@ -682,6 +696,7 @@ public class SpooferScreen extends Screen {
                         e.visible ? "Drag the HUD on screen to move it" : "Turn this module on to move it",
                         NanoVGRenderer.ALIGN_LEFT);
             }
+
         } else if ("Theme".equals(m.name)) {
             int colW = (sw - 18) / 2;
             for (int i = 0; i < THEME_NAMES.length; i++) {
@@ -748,6 +763,7 @@ public class SpooferScreen extends Screen {
 
         return rowY + sh + 4;
     }
+
     private int renderColorRow(int sx, int sw, int y, String label, int currentColor, int mx, int my, IntConsumer onPick) {
         NanoVGRenderer.text(NanoVGRenderer.fontReg(), 9, COL_TEXT_DIM,
                 sx + 6, y + 11, label, NanoVGRenderer.ALIGN_LEFT);
@@ -819,6 +835,7 @@ public class SpooferScreen extends Screen {
         }
         ConfigManager.save();
     }
+
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         double rawX = click.x(), rawY = click.y();
@@ -896,6 +913,17 @@ public class SpooferScreen extends Screen {
             }
             bindingButterflyKey = false;
             PhantomConfig.save();
+            return true;
+        }
+
+        if (bindingFakePayKey) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                SpooferConfig.fakePayKey = -1;
+            } else {
+                SpooferConfig.fakePayKey = key;
+            }
+            bindingFakePayKey = false;
+            ConfigManager.save();
             return true;
         }
 
