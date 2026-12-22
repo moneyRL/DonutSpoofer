@@ -7,10 +7,8 @@ import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.text.TextColor;
 
-import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Random;
 
 public final class FakePayManager {
@@ -48,39 +46,18 @@ public final class FakePayManager {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null) return;
 
-        // Clean round multiple of 10M between 10M and 200M (10M, 20M, 30M ... 200M)
         int millions = (RNG.nextInt(20) + 1) * 10;
         double amount = millions * 1_000_000.0;
 
         String sender = pickRealisticOnlineIgn(mc);
 
-        // Add to spoofed balance so /money & scoreboard stay consistent
         SpooferConfig.spoofedBalance += amount;
         ConfigManager.save();
 
-        // Exact DonutSMP format: "<IGN> paid you $ <Amount>M"
         MutableText msg = Text.empty()
             .append(Text.literal(sender + " paid you ").setStyle(Style.EMPTY.withColor(WHITE_TEXT)))
             .append(Text.literal("$").setStyle(Style.EMPTY.withColor(GREEN_DOLLAR)))
             .append(Text.literal(" " + millions + "M").setStyle(Style.EMPTY.withColor(WHITE_TEXT)));
-
-        // Show in BOTH chat and middle of screen (actionbar), just like DonutSMP
-        mc.inGameHud.getChatHud().addMessage(msg);
-        mc.inGameHud.setOverlayMessage(msg, false);
-    }
-
-    public static void showMoneyBalance() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null) return;
-
-        NumberFormat nf = NumberFormat.getIntegerInstance(Locale.US);
-        String formatted = nf.format(Math.round(SpooferConfig.spoofedBalance));
-
-        // Exact DonutSMP /money format: "You have $ 622,473,524"
-        MutableText msg = Text.empty()
-            .append(Text.literal("You have ").setStyle(Style.EMPTY.withColor(WHITE_TEXT)))
-            .append(Text.literal("$").setStyle(Style.EMPTY.withColor(GREEN_DOLLAR)))
-            .append(Text.literal(" " + formatted).setStyle(Style.EMPTY.withColor(WHITE_TEXT)));
 
         mc.inGameHud.getChatHud().addMessage(msg);
         mc.inGameHud.setOverlayMessage(msg, false);
