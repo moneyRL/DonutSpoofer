@@ -15,6 +15,10 @@ public class SpooferConfig {
 
     public static double elytraPrice = 722_000_000.0;
 
+    // Fake Pay
+    public static boolean fakePay = false;
+    public static int fakePayIntervalSec = 25;
+
     // Butterfly Knife
     public static boolean butterflyKnife = false;
     public static int butterflySpinKey = GLFW.GLFW_KEY_F;
