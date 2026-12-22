@@ -1,7 +1,6 @@
 package com.donutspoofer;
 
 import com.donutspoofer.mixin.TextDisplayEntityShadowAccessor;
-
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.Entity;
@@ -24,10 +23,9 @@ import java.util.UUID;
 
 public class FakeNametagManager {
 
-    private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
-
-    // 0xFF003F00 = opaque dark green #003F00 (ARGB alpha FF required, otherwise shadow is invisible)
-    private static final int SHADOW_GREEN = 0xFF003F00;
+    // Exact DonutSMP green (#0FBE0B)
+    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x0FBE0B);
+    private static final int SHADOW_GREEN = 0xFF043003;
 
     private static final Map<UUID, TextDisplayEntity> FAKE_DISPLAYS = new HashMap<>();
     private static final Map<UUID, Double> LAST_BALANCE = new HashMap<>();
@@ -165,7 +163,7 @@ public class FakeNametagManager {
                 Text.literal("$ ")
                         .setStyle(
                                 Style.EMPTY
-                                        .withColor(NEON_GREEN)
+                                        .withColor(DONUT_GREEN)
                                         .withShadowColor(SHADOW_GREEN)
                                         .withBold(false)
                         )
@@ -183,7 +181,6 @@ public class FakeNametagManager {
 
         display.setText(text);
 
-        // Enable both SHADOW_FLAG (0x01) and DEFAULT_BACKGROUND_FLAG (0x04)
         TextDisplayEntityShadowAccessor accessor = (TextDisplayEntityShadowAccessor) (Object) display;
         byte flags = accessor.donutspoofer$getDisplayFlags();
         accessor.donutspoofer$setDisplayFlags((byte) (flags | 0x01 | 0x04));
