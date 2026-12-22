@@ -38,12 +38,13 @@ public final class FakePayManager {
 
     public static void tick(MinecraftClient mc) {
         if (mc.player == null || mc.world == null || mc.currentScreen != null) {
-            payKeyWasDown = false;
+            // Require a fresh key press after closing a screen or joining the world
+            payKeyWasDown = true;
             return;
         }
 
-        // Only trigger on a fresh key press while Fake Pay is enabled.
-        // No auto timer, no trigger on world join.
+        // Only trigger on a fresh key press when Fake Pay is enabled.
+        // No auto-interval timer, no trigger on world join.
         if (SpooferConfig.fakePay && SpooferConfig.fakePayKey > 0) {
             boolean isDown = InputUtil.isKeyPressed(mc.getWindow(), SpooferConfig.fakePayKey);
             if (isDown && !payKeyWasDown) {
