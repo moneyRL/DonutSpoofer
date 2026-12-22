@@ -19,8 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPlayNetworkHandler.class)
 public class ClientPlayNetworkHandlerMixin {
-    // Exact DonutSMP green (#0FBE0B)
-    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x0FBE0B);
+    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x00FF00);
 
     @Inject(method = "sendChatCommand", at = @At("HEAD"), cancellable = true)
     private void interceptCommand(String command, CallbackInfo ci) {
