@@ -68,8 +68,8 @@ public final class FakePayManager {
             String selfName = mc.player.getName().getString();
             List<String> online = new ArrayList<>();
             for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
-                if (entry.getProfile() != null && entry.getProfile().getName() != null) {
-                    String name = entry.getProfile().getName();
+                if (entry.getProfile() != null && entry.getProfile().name() != null) {
+                    String name = entry.getProfile().name();
                     if (!name.isBlank() && !name.equalsIgnoreCase(selfName)
                         && (SpooferConfig.spoofName == null || !name.equalsIgnoreCase(SpooferConfig.spoofName))) {
                         online.add(name);
