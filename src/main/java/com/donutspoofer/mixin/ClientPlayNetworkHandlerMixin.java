@@ -19,7 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPlayNetworkHandler.class)
 public class ClientPlayNetworkHandlerMixin {
-    private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
+    // Matches DonutSMP's standard Formatting.GREEN (#55FF55)
+    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x55FF55);
 
     @Inject(method = "sendChatCommand", at = @At("HEAD"), cancellable = true)
     private void interceptCommand(String command, CallbackInfo ci) {
@@ -59,10 +60,10 @@ public class ClientPlayNetworkHandlerMixin {
 
             MutableText msg = Text.empty()
                     .append(Text.literal("You paid " + displayTarget + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
-                    .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(false)))
+                    .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false).withItalic(false)))
                     .append(Text.literal(MoneyFormatter.formatPayAmount(payAmount)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
                     .append(Text.literal(" (+").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)))
-                    .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false).withItalic(true)))
+                    .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false).withItalic(true)))
                     .append(Text.literal(MoneyFormatter.formatChatAmount(tax) + " tax)").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)));
 
             send(msg);
@@ -103,7 +104,7 @@ public class ClientPlayNetworkHandlerMixin {
         if (p == null) return;
         MutableText t = Text.empty()
                 .append(Text.literal("You have ").formatted(Formatting.WHITE))
-                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
+                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
         p.sendMessage(t, false);
         p.sendMessage(t, true);
@@ -114,7 +115,7 @@ public class ClientPlayNetworkHandlerMixin {
         if (p == null) return;
         MutableText t = Text.empty()
                 .append(Text.literal(name + " has ").formatted(Formatting.WHITE))
-                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(NEON_GREEN).withBold(false)))
+                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
         p.sendMessage(t, false);
         p.sendMessage(t, true);
