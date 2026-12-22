@@ -23,9 +23,8 @@ import java.util.UUID;
 
 public class FakeNametagManager {
 
-    // Exact DonutSMP green (#0FBE0B)
-    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x0FBE0B);
-    private static final int SHADOW_GREEN = 0xFF043003;
+    private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
+    private static final int SHADOW_GREEN = 0xFF003F00;
 
     private static final Map<UUID, TextDisplayEntity> FAKE_DISPLAYS = new HashMap<>();
     private static final Map<UUID, Double> LAST_BALANCE = new HashMap<>();
@@ -163,7 +162,7 @@ public class FakeNametagManager {
                 Text.literal("$ ")
                         .setStyle(
                                 Style.EMPTY
-                                        .withColor(DONUT_GREEN)
+                                        .withColor(NEON_GREEN)
                                         .withShadowColor(SHADOW_GREEN)
                                         .withBold(false)
                         )
