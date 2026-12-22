@@ -280,7 +280,7 @@ public class SpooferScreen extends Screen {
             case "Custom Skin" -> 32;
             case "Hand Aura", "Floating Relics", "Trail" -> 26;
             case "Spoofer" -> 126;
-            case "Fake Pay" -> 78;
+            case "Fake Pay" -> 54;
             case "Fake Elytra" -> 32;
             case "Watermark", "Coords" -> 52;
             case "Theme" -> 100;
@@ -635,27 +635,6 @@ public class SpooferScreen extends Screen {
                     b -> { if (b == 0) ConfigManager.save(); });
 
         } else if ("Fake Pay".equals(m.name)) {
-            NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
-                    sx + 6, y + 11, "Interval", NanoVGRenderer.ALIGN_LEFT);
-            float pPlusX = sx + sw - 22;
-            float pMinusX = pPlusX - 58;
-            drawButton(pMinusX, y + 3, 16, 16, "-", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
-                if (b == 0) {
-                    SpooferConfig.fakePayIntervalSec = Math.max(5, SpooferConfig.fakePayIntervalSec - 5);
-                    ConfigManager.save();
-                }
-            });
-            NanoVGRenderer.text(NanoVGRenderer.fontMed(), 9, COL_TEXT,
-                    pPlusX - 21, y + 11, SpooferConfig.fakePayIntervalSec + "s",
-                    NanoVGRenderer.ALIGN_CENTER);
-            drawButton(pPlusX, y + 3, 16, 16, "+", 0xFF1F2430, 0xFF2A2F3B, COL_TEXT, mx, my, b -> {
-                if (b == 0) {
-                    SpooferConfig.fakePayIntervalSec = Math.min(120, SpooferConfig.fakePayIntervalSec + 5);
-                    ConfigManager.save();
-                }
-            });
-            y += 24;
-
             NanoVGRenderer.text(NanoVGRenderer.fontReg(), 10, COL_TEXT,
                     sx + 6, y + 11, "Pay Key", NanoVGRenderer.ALIGN_LEFT);
             String payBindText = bindingFakePayKey ? "Press key..." : keyName(SpooferConfig.fakePayKey);
