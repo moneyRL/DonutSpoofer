@@ -4,7 +4,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Formatting;
-
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Locale;
@@ -79,9 +79,9 @@ public class PlayerBalanceTracker {
 
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.world != null) {
-            Iterator<PlayerEntity> var6 = client.world.getPlayers().iterator();
+           Iterator<AbstractClientPlayerEntity> var6 = client.world.getPlayers().iterator();
             while (var6.hasNext()) {
-                PlayerEntity player = var6.next();
+                AbstractClientPlayerEntity player = var6.next();
                 String[] candidates = new String[] {
                         player.getName().getString(),
                         player.getUuid().toString(),
