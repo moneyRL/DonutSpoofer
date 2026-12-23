@@ -4,6 +4,7 @@ import com.donutspoofer.FakeNametagManager;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
+import com.donutspoofer.ConfigManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
