@@ -37,7 +37,7 @@ public final class FakePayManager {
 
     static {
         String[] excluded = {
-            "Munkerlich", "showered", "BobIsFound", "Napooo_", "CaptainMoose35", ".DeputyARK",
+            "Munkerlich", "showered", "BobIsFound", "Napooo_", "CaptainMoose35",
             "3ted", "Acash007", "AidenAnden", "AmIFocused", "AranSP", "Artjomsensai", "Asoxcpvp",
             "Austtin", "Bambus_xx", "Blurpsaur22", "Brutel_", "ClassicBBQ", "CycloneLwk", "DABsHere",
             "DanIsNotThatCool", "DeathHeaven_", "Dovid999", "Dranko0", "DziuMan", "EmeryXD", "Eric23141",
@@ -133,16 +133,13 @@ public final class FakePayManager {
 
             int start = entries.size() > 5000 ? 5000 : entries.size() / 2;
 
-            // First pass: middle/end of list
             collectPool(entries, start, entries.size(), selfKey, spoofKey, pool);
 
-            // Second pass: full list if middle gave nothing
             if (pool.isEmpty()) {
                 collectPool(entries, 0, entries.size(), selfKey, spoofKey, pool);
             }
         }
 
-        // Third pass: realistic fallback names
         if (pool.isEmpty()) {
             for (String name : FALLBACK_NAMES) {
                 String key = keyOf(name);
@@ -153,17 +150,10 @@ public final class FakePayManager {
             }
         }
 
-        // Last resort: clear used set and retry online list, never generate Player####
-        if (pool.isEmpty() && mc.getNetworkHandler() != null && mc.player != null) {
-            USED_SENDERS.clear();
-            Collection<PlayerListEntry> rawList = mc.getNetworkHandler().getPlayerList();
-            List<PlayerListEntry> entries = new ArrayList<>(rawList);
-            collectPool(entries, 0, entries.size(), selfKey, spoofKey, pool);
-        }
-
         if (pool.isEmpty()) {
-            // Absolute fallback, still not Player####
-            return "Steve";
+            String generated = generateRandomIgn(selfKey, spoofKey);
+            USED_SENDERS.add(keyOf(generated));
+            return generated;
         }
 
         String chosen = pool.get(RNG.nextInt(pool.size()));
@@ -187,5 +177,31 @@ public final class FakePayManager {
 
             pool.add(name);
         }
+    }
+
+    private static String generateRandomIgn(String selfKey, String spoofKey) {
+        String consonants = "bcdfghjklmnpqrstvwxyz";
+        String vowels = "aeiou";
+
+        for (int attempt = 0; attempt < 200; attempt++) {
+            int len = 6 + RNG.nextInt(5);
+            StringBuilder sb = new StringBuilder();
+
+            for (int i = 0; i < len; i++) {
+                String src = (i % 2 == 0) ? consonants : vowels;
+                sb.append(src.charAt(RNG.nextInt(src.length())));
+            }
+
+            String name = sb.toString();
+            String key = keyOf(name);
+
+            if (key.equals(selfKey) || key.equals(spoofKey)) continue;
+            if (EXCLUDED_KEYS.contains(key)) continue;
+            if (USED_SENDERS.contains(key)) continue;
+
+            return name;
+        }
+
+        return "Steve";
     }
 }
