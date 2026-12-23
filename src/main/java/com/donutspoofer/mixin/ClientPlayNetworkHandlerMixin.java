@@ -37,26 +37,47 @@ public class ClientPlayNetworkHandlerMixin {
                 send(Text.literal("Usage: /pay <player> <amount>").formatted(Formatting.RED));
                 return;
             }
+
             String target = parts[1];
             String displayTarget = PlayerBalanceTracker.getExactName(target);
             double payAmount = MoneyFormatter.parseInput(parts[2]);
+
             if (payAmount <= 0.0) {
                 send(Text.literal("Invalid amount!").formatted(Formatting.RED));
                 return;
             }
+
             double tax = Math.max(1.0, Math.round(payAmount * 0.02));
             double total = payAmount + tax;
+
             if (SpooferConfig.spoofedBalance < total) {
                 send(Text.literal("You don't have enough money!").formatted(Formatting.RED));
                 return;
             }
+
             SpooferConfig.spoofedBalance -= total;
             ConfigManager.save();
 
-            PlayerBalanceTracker.addPayment(displayTarget, payAmount);
+            MinecraftClient mc = MinecraftClient.getInstance();
+            ClientPlayerEntity player = mc.player;
+
+            String self = player != null ? player.getName().getString() : "";
+            String displaySelf = SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty()
+                    ? SpooferConfig.spoofName : self;
+
+            boolean payingSelf = target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf);
+
+            if (payingSelf) {
+                PlayerBalanceTracker.addPayment(displayTarget, payAmount);
+            } else {
+                PlayerBalanceTracker.queuePayment(displayTarget, payAmount);
+                if (mc.getNetworkHandler() != null) {
+                    mc.getNetworkHandler().sendChatCommand("bal " + target);
+                }
+            }
+
             FakeNametagManager.refresh(displayTarget);
 
-            ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player != null) {
                 player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1f);
             }
@@ -100,8 +121,8 @@ public class ClientPlayNetworkHandlerMixin {
                     ci.cancel();
                     sendBalance(displaySelf, SpooferConfig.spoofedBalance);
                 }
-                // For other players: do not cancel. Let server reply so
-                // ChatBalanceListener can read the real balance.
+                // For other players: do not cancel. Let the server reply so
+                // ChatBalanceListener / InGameHudMixin can read the real balance.
             }
             return;
         }
