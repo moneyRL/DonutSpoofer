@@ -106,6 +106,24 @@ public class PlayerBalanceTracker {
         return REAL_BALANCES.containsKey(key) || FAKE_PAYMENTS.getOrDefault(key, 0.0) > 0.0;
     }
 
+    public static boolean isKnown(PlayerEntity player) {
+        if (player == null) return false;
+        String[] candidates = new String[]{
+                player.getName().getString(),
+                player.getDisplayName().getString(),
+                getExactName(player.getName().getString())
+        };
+        for (String c : candidates) {
+            String key = keyOf(c);
+            if (REAL_BALANCES.containsKey(key)
+                    || FAKE_PAYMENTS.containsKey(key)
+                    || DISPLAY_NAMES.containsKey(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static String getDisplayName(String ign) {
         String key = keyOf(ign);
         return DISPLAY_NAMES.getOrDefault(key, ign);
