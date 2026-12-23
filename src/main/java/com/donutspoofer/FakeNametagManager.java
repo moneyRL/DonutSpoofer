@@ -69,29 +69,6 @@ public class FakeNametagManager {
             return;
         }
 
-        List<Integer> toRemove = new ArrayList<>();
-        for (Entity e : client.world.getEntities()) {
-            if (e instanceof ArmorStandEntity as) {
-                if (isOurEntity(as)) continue;
-                Text custom = as.getCustomName();
-                if (custom != null && Formatting.strip(custom.getString()).contains("$")
-                        && isNearTrackedPlayer(client, as)) {
-                    toRemove.add(as.getId());
-                }
-                continue;
-            }
-            if (!(e instanceof TextDisplayEntity td)) continue;
-            if (isOurEntity(td)) continue;
-            Text t = td.getText();
-            if (t == null) continue;
-            if (!Formatting.strip(t.getString()).contains("$")) continue;
-            if (!isNearTrackedPlayer(client, td)) continue;
-            toRemove.add(td.getId());
-        }
-        for (int id : toRemove) {
-            client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
-        }
-
         List<UUID> active = new ArrayList<>();
         for (PlayerEntity player : client.world.getPlayers()) {
             if (!isTracked(player)) continue;
@@ -131,8 +108,9 @@ public class FakeNametagManager {
 
         List<Integer> toRemove = new ArrayList<>();
         for (Entity e : client.world.getEntities()) {
+            if (isOurEntity(e)) continue;
+
             if (e instanceof ArmorStandEntity as) {
-                if (isOurEntity(as)) continue;
                 Text custom = as.getCustomName();
                 if (custom != null && Formatting.strip(custom.getString()).contains("$")
                         && as.distanceTo(player) <= 16.0) {
@@ -140,26 +118,19 @@ public class FakeNametagManager {
                 }
                 continue;
             }
-            if (!(e instanceof TextDisplayEntity td)) continue;
-            if (isOurEntity(td)) continue;
-            Text t = td.getText();
-            if (t == null) continue;
-            if (!Formatting.strip(t.getString()).contains("$")) continue;
-            if (td.distanceTo(player) > 16.0) continue;
-            toRemove.add(td.getId());
+
+            if (e instanceof TextDisplayEntity td) {
+                Text t = td.getText();
+                if (t == null) continue;
+                if (!Formatting.strip(t.getString()).contains("$")) continue;
+                if (td.distanceTo(player) > 16.0) continue;
+                toRemove.add(td.getId());
+            }
         }
+
         for (int id : toRemove) {
             client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
         }
-    }
-
-    private static boolean isNearTrackedPlayer(MinecraftClient client, Entity hologram) {
-        for (PlayerEntity player : client.world.getPlayers()) {
-            if (!isTracked(player)) continue;
-            if (hologram.distanceTo(player) > 16.0) continue;
-            return true;
-        }
-        return false;
     }
 
     private static MutableText buildText(PlayerEntity player) {
@@ -188,6 +159,8 @@ public class FakeNametagManager {
 
     private static void spawnDisplay(MinecraftClient client, PlayerEntity player) {
         if (client.world == null) return;
+
+        removeServerHologramsNear(client, player);
 
         TextDisplayEntity display = new TextDisplayEntity(EntityType.TEXT_DISPLAY, client.world);
         int id = 1_000_000_000 + Math.abs(player.getUuid().hashCode() % 500_000_000);
