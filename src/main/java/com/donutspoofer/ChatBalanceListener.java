@@ -37,7 +37,7 @@ public final class ChatBalanceListener {
         HIDDEN_QUERIES.put(PlayerBalanceTracker.normalize(target), System.currentTimeMillis());
     }
 
-    private static boolean isHiddenQuery(String ign) {
+    public static boolean isHiddenQuery(String ign) {
         String key = PlayerBalanceTracker.normalize(ign);
         Long t = HIDDEN_QUERIES.get(key);
         if (t == null) return false;
@@ -69,11 +69,19 @@ public final class ChatBalanceListener {
                     double real = MoneyFormatter.parseInput(amountStr);
                     if (real >= 0.0) {
                         PlayerBalanceTracker.setRealBalance(ign, real);
+
                         if (isHiddenQuery(ign)) {
                             PlayerBalanceTracker.applyPending(ign);
                             cancel = true;
                             continue;
                         }
+
+                        // Chat line handles the chat output; actionbar is handled by InGameHudMixin.
+                        if (overlay) {
+                            cancel = true;
+                            continue;
+                        }
+
                         double total = PlayerBalanceTracker.getBalance(ign);
                         sendBalanceLine(ign, total);
                         cancel = true;
@@ -124,7 +132,6 @@ public final class ChatBalanceListener {
         isInjecting = true;
         try {
             p.sendMessage(t, false);
-            p.sendMessage(t, true);
         } finally {
             isInjecting = false;
         }
