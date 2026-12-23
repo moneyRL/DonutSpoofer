@@ -22,7 +22,6 @@ public final class ChatBalanceListener {
     private static final Pattern BAL_LINE_PATTERN = Pattern.compile(
             "(?i)^([.A-Za-z0-9_]{2,17})\\s+has\\s+.*?\\$?\\s*([0-9]+(?:[.,][0-9]+)?\\s*[kKmMbBtT]?)");
     private static final TextColor DONUT_GREEN = TextColor.fromRgb(65280);
-
     private static boolean isInjecting = false;
 
     private ChatBalanceListener() {
@@ -48,7 +47,7 @@ public final class ChatBalanceListener {
                 if (bal.find() && SpooferConfig.enabled) {
                     String ign = bal.group(1);
                     double total = PlayerBalanceTracker.getBalance(ign);
-                    sendBalanceLine(ign, total);
+                    sendBalanceLine(ign, total, overlay);
                     cancel = true;
                     continue;
                 }
@@ -74,7 +73,7 @@ public final class ChatBalanceListener {
                 }
 
                 if (SpooferConfig.enabled && YOU_HAVE_PATTERN.matcher(clean).find()) {
-                    sendMoneyLine();
+                    sendMoneyLine(overlay);
                     cancel = true;
                 }
             }
@@ -83,7 +82,7 @@ public final class ChatBalanceListener {
         });
     }
 
-    private static void sendBalanceLine(String ign, double amount) {
+    private static void sendBalanceLine(String ign, double amount, boolean overlay) {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         if (p == null) return;
@@ -98,13 +97,13 @@ public final class ChatBalanceListener {
 
         isInjecting = true;
         try {
-            p.sendMessage(t, false);
+            p.sendMessage(t, overlay);
         } finally {
             isInjecting = false;
         }
     }
 
-    private static void sendMoneyLine() {
+    private static void sendMoneyLine(boolean overlay) {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         if (p == null) return;
@@ -116,7 +115,7 @@ public final class ChatBalanceListener {
 
         isInjecting = true;
         try {
-            p.sendMessage(t, false);
+            p.sendMessage(t, overlay);
         } finally {
             isInjecting = false;
         }
