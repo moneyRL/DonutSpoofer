@@ -3,6 +3,7 @@ package com.donutspoofer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Formatting;
 
 import java.util.HashMap;
@@ -69,6 +70,44 @@ public class PlayerBalanceTracker {
     public static String getDisplayName(String ign) {
         String key = normalize(ign);
         return DISPLAY_NAMES.getOrDefault(key, ign);
+    }
+
+    // ---- PlayerEntity overloads ----
+
+    public static boolean hasBalance(PlayerEntity player) {
+        if (player == null) return false;
+        if (hasBalance(player.getName().getString())) return true;
+        if (hasBalance(player.getDisplayName().getString())) return true;
+        String exact = getExactName(player.getName().getString());
+        return hasBalance(exact);
+    }
+
+    public static double getBalance(PlayerEntity player) {
+        if (player == null) return 0.0;
+        String[] candidates = new String[] {
+                player.getName().getString(),
+                player.getDisplayName().getString(),
+                getExactName(player.getName().getString())
+        };
+        for (String c : candidates) {
+            String key = normalize(c);
+            if (BALANCES.containsKey(key)) return BALANCES.get(key);
+        }
+        return 0.0;
+    }
+
+    public static String getDisplayName(PlayerEntity player) {
+        if (player == null) return "";
+        String[] candidates = new String[] {
+                getExactName(player.getName().getString()),
+                player.getDisplayName().getString(),
+                player.getName().getString()
+        };
+        for (String c : candidates) {
+            String key = normalize(c);
+            if (DISPLAY_NAMES.containsKey(key)) return DISPLAY_NAMES.get(key);
+        }
+        return player.getName().getString();
     }
 
     public static String getExactName(String ign) {
