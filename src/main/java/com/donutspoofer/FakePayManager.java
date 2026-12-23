@@ -29,6 +29,7 @@ public final class FakePayManager {
     };
 
     private static final Set<String> EXCLUDED_KEYS = new HashSet<>();
+    private static final Set<String> USED_SENDERS = new HashSet<>();
 
     static {
         String[] excluded = {
@@ -45,7 +46,8 @@ public final class FakePayManager {
             "hristothecapy2", "iam_eli1as", "ibfel", "ikow_", "iraqiunc", "itzb4tman", "jellysissy",
             "kazm_k", "kyyross", "67vines",
             "Baldrex", "_DrewBTW_", "el_brio2", ".moneyRL2808", "moneyRL2808", "_Gaara_",
-            "HiLife99", "jerx1", "Flevv", "azna3qixl", "hohej6", "Dwomix"
+            "HiLife99", "jerx1", "Flevv", "azna3qixl", "hohej6", "Dwomix",
+            "AlpBey3503", "BaldMunchkin", "forgetsly", "ItzAdamito", "Arzexcpvp", "Gramzyxzc"
         };
         for (String s : excluded) EXCLUDED_KEYS.add(keyOf(s));
     }
@@ -61,7 +63,6 @@ public final class FakePayManager {
         return sb.toString();
     }
 
-    private static final Set<String> RECENT_SENDERS = new HashSet<>();
     private static boolean payKeyWasDown = false;
     private static boolean isInjectingFakeMessage = false;
 
@@ -138,6 +139,7 @@ public final class FakePayManager {
                 String key = keyOf(name);
                 if (key.equals(selfKey) || key.equals(spoofKey)) continue;
                 if (EXCLUDED_KEYS.contains(key)) continue;
+                if (USED_SENDERS.contains(key)) continue;
 
                 pool.add(name);
             }
@@ -148,25 +150,21 @@ public final class FakePayManager {
                 String key = keyOf(name);
                 if (key.equals(selfKey) || key.equals(spoofKey)) continue;
                 if (EXCLUDED_KEYS.contains(key)) continue;
+                if (USED_SENDERS.contains(key)) continue;
                 pool.add(name);
             }
         }
 
         if (pool.isEmpty()) {
-            pool.add("Player" + (1000 + RNG.nextInt(9000)));
+            String generated;
+            do {
+                generated = "Player" + (1000 + RNG.nextInt(9000));
+            } while (USED_SENDERS.contains(keyOf(generated)));
+            pool.add(generated);
         }
 
-        List<String> fresh = new ArrayList<>();
-        for (String name : pool) {
-            if (!RECENT_SENDERS.contains(name)) fresh.add(name);
-        }
-        if (fresh.isEmpty()) {
-            RECENT_SENDERS.clear();
-            fresh.addAll(pool);
-        }
-
-        String chosen = fresh.get(RNG.nextInt(fresh.size()));
-        RECENT_SENDERS.add(chosen);
+        String chosen = pool.get(RNG.nextInt(pool.size()));
+        USED_SENDERS.add(keyOf(chosen));
         return chosen;
     }
 }
