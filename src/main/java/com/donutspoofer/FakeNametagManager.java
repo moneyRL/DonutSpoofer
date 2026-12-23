@@ -31,14 +31,18 @@ public class FakeNametagManager {
     public static void rememberFirstLine(String playerName, String cleanFirstLine) {
     }
 
+    private static boolean isTracked(PlayerEntity player) {
+        if (player == null) return false;
+        return PlayerBalanceTracker.hasBalance(player) || FAKE_DISPLAYS.containsKey(player.getUuid());
+    }
+
     public static void refresh(String targetName) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.world == null) return;
-
-        String normTarget = PlayerBalanceTracker.normalize(targetName);
+        String normTarget = PlayerBalanceTracker.keyOf(targetName);
         for (PlayerEntity player : client.world.getPlayers()) {
-            String profileNorm = PlayerBalanceTracker.normalize(player.getName().getString());
-            String displayNorm = PlayerBalanceTracker.normalize(player.getDisplayName().getString());
+            String profileNorm = PlayerBalanceTracker.keyOf(player.getName().getString());
+            String displayNorm = PlayerBalanceTracker.keyOf(player.getDisplayName().getString());
             if (!profileNorm.equals(normTarget) && !displayNorm.equals(normTarget)) continue;
 
             removeServerHologramsNear(client, player);
@@ -88,14 +92,16 @@ public class FakeNametagManager {
 
         List<UUID> active = new ArrayList<>();
         for (PlayerEntity player : client.world.getPlayers()) {
-            if (!PlayerBalanceTracker.hasBalance(player)) continue;
+            if (!isTracked(player)) continue;
             if (player.distanceTo(client.player) > 16384.0) continue;
             active.add(player.getUuid());
 
             TextDisplayEntity display = FAKE_DISPLAYS.get(player.getUuid());
             if (display == null || display.isRemoved()) {
-                removeDisplay(client, player.getUuid());
-                spawnDisplay(client, player);
+                if (PlayerBalanceTracker.hasBalance(player)) {
+                    removeDisplay(client, player.getUuid());
+                    spawnDisplay(client, player);
+                }
                 continue;
             }
             updateDisplay(client, player, display);
@@ -118,7 +124,6 @@ public class FakeNametagManager {
 
     private static void removeServerHologramsNear(MinecraftClient client, PlayerEntity player) {
         if (client.world == null) return;
-
         List<Integer> toRemove = new ArrayList<>();
         for (Entity e : client.world.getEntities()) {
             if (e instanceof ArmorStandEntity as) {
@@ -145,7 +150,7 @@ public class FakeNametagManager {
 
     private static boolean isNearTrackedPlayer(MinecraftClient client, Entity hologram) {
         for (PlayerEntity player : client.world.getPlayers()) {
-            if (!PlayerBalanceTracker.hasBalance(player)) continue;
+            if (!isTracked(player)) continue;
             if (hologram.distanceTo(player) > 16.0) continue;
             return true;
         }
