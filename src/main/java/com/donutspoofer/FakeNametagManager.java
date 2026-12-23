@@ -175,9 +175,6 @@ public class FakeNametagManager {
         accessor.donutspoofer$setDisplayFlags((byte) (flags | 1 | 4));
 
         display.setBillboardMode(BillboardMode.CENTER);
-        display.setShadow(true);
-        display.setSeeThrough(true);
-        display.defaultBackground = true;
         display.setBackground(15 << 4 | 15 << 20);
         display.setPosition(player.getX(), player.getY() + player.getStandingEyeHeight() + 0.3, player.getZ());
         client.world.spawnEntity(display);
