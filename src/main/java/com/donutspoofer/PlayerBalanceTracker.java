@@ -1,10 +1,10 @@
 package com.donutspoofer;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Formatting;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.util.Formatting;
+
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Locale;
@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
 public class PlayerBalanceTracker {
     private static final Map<String, Double> BALANCES = new HashMap<>();
     private static final Map<String, String> DISPLAY_NAMES = new HashMap<>();
-    private static final Pattern CHAT_BAL_PATTERN = Pattern.compile("(?i)^([.A-Za-z0-9_]{2,17}) has .*?([0-9]+(?:\\.[0-9]+)?[kKmMbBtT]?)");
+    private static final Pattern CHAT_BAL_PATTERN = Pattern.compile(
+            "(?i)^([.A-Za-z0-9_]{2,17}) has .*?([0-9]+(?:\\.[0-9]+)?[kKmMbBtT]?)");
 
     public static String normalize(String ign) {
         if (ign == null) return "";
@@ -72,50 +73,62 @@ public class PlayerBalanceTracker {
 
     public static String getExactName(String ign) {
         if (ign == null) return "";
+
         String trimmed = ign.trim();
         boolean hasDot = trimmed.startsWith(".");
         String plain = hasDot ? trimmed.substring(1) : trimmed;
         String plainLower = plain.toLowerCase(Locale.ROOT);
 
         MinecraftClient client = MinecraftClient.getInstance();
+
         if (client != null && client.world != null) {
-           Iterator<AbstractClientPlayerEntity> var6 = client.world.getPlayers().iterator();
-            while (var6.hasNext()) {
-                AbstractClientPlayerEntity player = var6.next();
-                String[] candidates = new String[] {
+            Iterator<AbstractClientPlayerEntity> iterator = client.world.getPlayers().iterator();
+
+            while (iterator.hasNext()) {
+                AbstractClientPlayerEntity player = iterator.next();
+
+                String[] candidates = new String[]{
                         player.getName().getString(),
                         player.getUuid().toString(),
                         player.getDisplayName().getString()
                 };
+
                 for (String candidate : candidates) {
                     if (candidate == null) continue;
+
                     String firstLine = candidate.split("\n")[0];
                     String stripped = Formatting.strip(firstLine).trim();
                     String withoutDot = stripped.startsWith(".") ? stripped.substring(1) : stripped;
-                    if (withoutDot.equalsIgnoreCase(plainLower)) return stripped;
+
+                    if (withoutDot.equalsIgnoreCase(plainLower)) {
+                        return stripped;
+                    }
                 }
             }
         }
 
         if (client != null && client.getNetworkHandler() != null) {
-            Iterator<PlayerListEntry> var6 = client.getNetworkHandler().getPlayerList().iterator();
-            while (var6.hasNext()) {
-                PlayerListEntry entry = var6.next();
+            for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
                 String profileName = entry.getProfile().name();
+
                 if (profileName != null && profileName.equalsIgnoreCase(plainLower)) {
                     return (hasDot ? "." : "") + profileName;
                 }
-                if (entry.getDisplayName() == null) continue;
-                String firstLine = entry.getDisplayName().getString().split("\n")[0];
-                String display = Formatting.strip(firstLine).trim();
-                String withoutDot = display.startsWith(".") ? display.substring(1) : display;
-                if (withoutDot.equalsIgnoreCase(plainLower)) return display;
+
+                if (entry.getDisplayName() != null) {
+                    String firstLine = entry.getDisplayName().getString().split("\n")[0];
+                    String display = Formatting.strip(firstLine).trim();
+                    String withoutDot = display.startsWith(".") ? display.substring(1) : display;
+
+                    if (withoutDot.equalsIgnoreCase(plainLower)) {
+                        return display;
+                    }
+                }
             }
         }
 
         String stored = DISPLAY_NAMES.get(plainLower);
-        if (stored != null && !stored.isEmpty()) return stored;
-        return trimmed;
+        return stored != null && !stored.isEmpty() ? stored : trimmed;
     }
 
     public static void clear() {
