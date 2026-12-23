@@ -20,16 +20,33 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class FakeNametagManager {
 
     private static final TextColor NEON_GREEN = TextColor.fromRgb(0x00FF00);
     private static final int SHADOW_GREEN = 0xFF003F00;
 
+    private static final Pattern BALANCE_REGEX = Pattern.compile("^\\s*([0-9.,]+\\s*[KMBTkmbt]?)");
+
     private static final Map<UUID, TextDisplayEntity> FAKE_DISPLAYS = new HashMap<>();
     private static final Map<UUID, Double> LAST_BALANCE = new HashMap<>();
 
     public static void rememberFirstLine(String playerName, String cleanFirstLine) {
+    }
+
+    public static void captureServerBalance(String targetName) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.world == null) return;
+
+        String normTarget = PlayerBalanceTracker.normalize(targetName);
+        for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
+            if (PlayerBalanceTracker.normalize(player.getName().getString()).equals(normTarget)) {
+                scanHologramsNear(client, player, false);
+                return;
+            }
+        }
     }
 
     public static void refresh(String targetName) {
@@ -39,7 +56,7 @@ public class FakeNametagManager {
         String normTarget = PlayerBalanceTracker.normalize(targetName);
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             if (PlayerBalanceTracker.normalize(player.getName().getString()).equals(normTarget)) {
-                removeServerHologramsNear(client, player);
+                scanHologramsNear(client, player, true);
                 removeDisplay(client, player.getUuid());
                 spawnDisplay(client, player);
                 return;
@@ -57,31 +74,16 @@ public class FakeNametagManager {
             return;
         }
 
-        List<Integer> toRemove = new ArrayList<>();
-        for (Entity e : client.world.getEntities()) {
-            if (e instanceof ArmorStandEntity as) {
-                if (isOurEntity(as)) continue;
-                Text custom = as.getCustomName();
-                if (custom != null && Formatting.strip(custom.getString()).contains("$") && isNearTrackedPlayer(client, as)) {
-                    toRemove.add(as.getId());
-                }
-            } else if (e instanceof TextDisplayEntity td) {
-                if (isOurEntity(td)) continue;
-                Text t = td.getText();
-                if (t != null && Formatting.strip(t.getString()).contains("$") && isNearTrackedPlayer(client, td)) {
-                    toRemove.add(td.getId());
-                }
-            }
-        }
-        for (int id : toRemove) {
-            client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
-        }
-
         List<UUID> active = new ArrayList<>();
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
             String name = player.getName().getString();
-            if (!PlayerBalanceTracker.hasBalance(name)) continue;
             if (player.squaredDistanceTo(client.player) > 128.0 * 128.0) continue;
+
+            if (PlayerBalanceTracker.hasBalance(name)) {
+                scanHologramsNear(client, player, true);
+            }
+
+            if (!PlayerBalanceTracker.hasBalance(name)) continue;
 
             active.add(player.getUuid());
             double bal = PlayerBalanceTracker.getBalance(name);
@@ -107,43 +109,66 @@ public class FakeNametagManager {
         }
     }
 
+    private static void scanHologramsNear(MinecraftClient client, AbstractClientPlayerEntity player, boolean hide) {
+        if (client.world == null) return;
+        String rawName = player.getName().getString();
+
+        for (Entity e : client.world.getEntities()) {
+            if (isOurEntity(e)) continue;
+            if (e.squaredDistanceTo(player) > 16.0) continue;
+
+            Text text = getHologramText(e);
+            if (text == null) continue;
+
+            String plain = Formatting.strip(text.getString()).trim();
+            if (!plain.contains("$")) continue;
+            if (!plain.toLowerCase().contains(rawName.toLowerCase())) continue;
+
+            double parsed = extractBalance(text);
+            if (parsed >= 0) {
+                PlayerBalanceTracker.setServerBalance(rawName, parsed);
+            }
+
+            if (hide) {
+                hideHologram(e);
+            }
+        }
+    }
+
+    private static Text getHologramText(Entity e) {
+        if (e instanceof ArmorStandEntity as) {
+            return as.getCustomName();
+        } else if (e instanceof TextDisplayEntity td) {
+            return td.getText();
+        }
+        return null;
+    }
+
+    private static void hideHologram(Entity e) {
+        if (e instanceof ArmorStandEntity as) {
+            as.setCustomName(Text.empty());
+            as.setCustomNameVisible(false);
+        } else if (e instanceof TextDisplayEntity td) {
+            td.setText(Text.empty());
+        }
+    }
+
+    private static double extractBalance(Text text) {
+        if (text == null) return -1;
+        String plain = Formatting.strip(text.getString());
+        int dollarIdx = plain.indexOf('$');
+        if (dollarIdx < 0) return -1;
+        String after = plain.substring(dollarIdx + 1);
+        Matcher m = BALANCE_REGEX.matcher(after);
+        if (m.find()) {
+            return MoneyFormatter.parseInput(m.group(1));
+        }
+        return -1;
+    }
+
     private static boolean isOurEntity(Entity e) {
         for (TextDisplayEntity display : FAKE_DISPLAYS.values()) {
             if (display == e) return true;
-        }
-        return false;
-    }
-
-    private static void removeServerHologramsNear(MinecraftClient client, AbstractClientPlayerEntity player) {
-        if (client.world == null) return;
-        List<Integer> toRemove = new ArrayList<>();
-        for (Entity e : client.world.getEntities()) {
-            if (e instanceof ArmorStandEntity as) {
-                if (isOurEntity(as)) continue;
-                Text custom = as.getCustomName();
-                if (custom != null && Formatting.strip(custom.getString()).contains("$") && as.squaredDistanceTo(player) <= 16.0) {
-                    toRemove.add(as.getId());
-                }
-            } else if (e instanceof TextDisplayEntity td) {
-                if (isOurEntity(td)) continue;
-                Text t = td.getText();
-                if (t != null && Formatting.strip(t.getString()).contains("$") && td.squaredDistanceTo(player) <= 16.0) {
-                    toRemove.add(td.getId());
-                }
-            }
-        }
-        for (int id : toRemove) {
-            client.world.removeEntity(id, Entity.RemovalReason.DISCARDED);
-        }
-    }
-
-    private static boolean isNearTrackedPlayer(MinecraftClient client, Entity hologram) {
-        for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
-            if (PlayerBalanceTracker.hasBalance(player.getName().getString())) {
-                if (hologram.squaredDistanceTo(player) <= 16.0) {
-                    return true;
-                }
-            }
         }
         return false;
     }
