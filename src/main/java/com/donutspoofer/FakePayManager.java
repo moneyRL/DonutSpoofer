@@ -3,6 +3,7 @@ package com.donutspoofer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
@@ -76,6 +77,7 @@ public final class FakePayManager {
         try {
             mc.inGameHud.getChatHud().addMessage(msg);
             mc.inGameHud.setOverlayMessage(msg, false);
+            mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1f);
         } finally {
             isInjectingFakeMessage = false;
         }
