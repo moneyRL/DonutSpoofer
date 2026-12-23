@@ -49,6 +49,9 @@ public class ClientPlayNetworkHandlerMixin {
             }
 
             SpooferConfig.spoofedBalance -= total;
+
+            // Read the server-side hologram balance before adding our local fake payment
+            FakeNametagManager.captureServerBalance(displayTarget);
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
             FakeNametagManager.refresh(displayTarget);
 
