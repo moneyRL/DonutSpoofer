@@ -1,6 +1,12 @@
 package com.donutspoofer;
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 
 import java.util.regex.Matcher;
@@ -13,45 +19,91 @@ public final class ChatBalanceListener {
             "(?i)You bought .*? for \\$\\s*([0-9.,]+\\s*[KMBT]?)");
     private static final Pattern YOU_HAVE_PATTERN = Pattern.compile(
             "(?i)^You have \\$\\s*([0-9.,]+\\s*[KMBT]?)");
+    private static final Pattern BAL_LINE_PATTERN = Pattern.compile(
+            "(?i)^([.A-Za-z0-9_]{2,17})\\s+has\\s+.*?\\$?\\s*([0-9]+(?:[.,][0-9]+)?\\s*[kKmMbBtT]?)");
+    private static final TextColor DONUT_GREEN = TextColor.fromRgb(65280);
 
     private ChatBalanceListener() {
     }
 
     public static void register() {
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
-            String raw = message.getString();
-            String clean = Formatting.strip(raw).trim();
-            while (clean.startsWith("|")) clean = clean.substring(1).trim();
+            if (FakePayManager.isInjectingFakeMessage()) return true;
 
-            // Parses "moneyRL2808 has $ 994M" and updates real balance
-            PlayerBalanceTracker.updateFromChat(clean);
+            String full = Formatting.strip(message.getString());
+            String[] lines = full.split("\\n");
+            boolean cancel = false;
 
-            Matcher paid = PAID_YOU_PATTERN.matcher(clean);
-            if (paid.find()) {
-                String amountStr = paid.group(2).replace(",", "");
-                double amount = MoneyFormatter.parseInput(amountStr);
-                if (amount > 0 && SpooferConfig.enabled) {
-                    SpooferConfig.spoofedBalance += amount;
-                    ConfigManager.save();
+            for (String line : lines) {
+                String clean = line.trim();
+                while (clean.startsWith("|")) clean = clean.substring(1).trim();
+                if (clean.isEmpty()) continue;
+
+                PlayerBalanceTracker.updateFromChat(clean);
+
+                Matcher bal = BAL_LINE_PATTERN.matcher(clean);
+                if (bal.find() && SpooferConfig.enabled) {
+                    String ign = bal.group(1);
+                    double total = PlayerBalanceTracker.getBalance(ign);
+                    sendBalanceLine(ign, total);
+                    cancel = true;
+                    continue;
+                }
+
+                Matcher paid = PAID_YOU_PATTERN.matcher(clean);
+                if (paid.find()) {
+                    String amountStr = paid.group(2).replace(",", "");
+                    double amount = MoneyFormatter.parseInput(amountStr);
+                    if (amount > 0 && SpooferConfig.enabled) {
+                        SpooferConfig.spoofedBalance += amount;
+                        ConfigManager.save();
+                    }
+                }
+
+                Matcher purchase = PURCHASE_PATTERN.matcher(clean);
+                if (purchase.find()) {
+                    String amountStr = purchase.group(1).replace(",", "");
+                    double amount = MoneyFormatter.parseInput(amountStr);
+                    if (amount > 0 && SpooferConfig.enabled) {
+                        SpooferConfig.spoofedBalance = Math.max(0.0, SpooferConfig.spoofedBalance - amount);
+                        ConfigManager.save();
+                    }
+                }
+
+                if (SpooferConfig.enabled && YOU_HAVE_PATTERN.matcher(clean).find()) {
+                    sendMoneyLine();
+                    cancel = true;
                 }
             }
 
-            Matcher purchase = PURCHASE_PATTERN.matcher(clean);
-            if (purchase.find()) {
-                String amountStr = purchase.group(1).replace(",", "");
-                double amount = MoneyFormatter.parseInput(amountStr);
-                if (amount > 0 && SpooferConfig.enabled) {
-                    SpooferConfig.spoofedBalance = Math.max(0.0, SpooferConfig.spoofedBalance - amount);
-                    ConfigManager.save();
-                }
-            }
-
-            // Hide the exact real balance from /money or purchase responses
-            if (SpooferConfig.enabled && YOU_HAVE_PATTERN.matcher(clean).find()) {
-                return false;
-            }
-
-            return true;
+            return !cancel;
         });
+    }
+
+    private static void sendBalanceLine(String ign, double amount) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        ClientPlayerEntity p = mc.player;
+        if (p == null) return;
+
+        String display = PlayerBalanceTracker.getDisplayName(ign);
+        if (display == null || display.isEmpty()) display = ign;
+
+        MutableText t = Text.empty()
+                .append(Text.literal(display + " has ").formatted(Formatting.WHITE))
+                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
+                .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
+        p.sendMessage(t, false);
+    }
+
+    private static void sendMoneyLine() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        ClientPlayerEntity p = mc.player;
+        if (p == null) return;
+
+        MutableText t = Text.empty()
+                .append(Text.literal("You have ").formatted(Formatting.WHITE))
+                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
+                .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
+        p.sendMessage(t, false);
     }
 }
