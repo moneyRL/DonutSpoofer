@@ -9,6 +9,8 @@ import net.minecraft.text.Text;
 import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,6 +26,7 @@ public final class ChatBalanceListener {
     private static final TextColor DONUT_GREEN = TextColor.fromRgb(65280);
 
     private static boolean isInjecting = false;
+    private static final Set<String> RECENT_SPOOFED = new HashSet<>();
 
     private ChatBalanceListener() {
     }
@@ -41,6 +44,9 @@ public final class ChatBalanceListener {
                 String clean = line.trim();
                 while (clean.startsWith("|")) clean = clean.substring(1).trim();
                 if (clean.isEmpty()) continue;
+
+                // Ignore lines the mod itself printed, so real balance is not overwritten.
+                if (RECENT_SPOOFED.remove(clean)) continue;
 
                 PlayerBalanceTracker.updateFromChat(clean);
 
@@ -96,6 +102,8 @@ public final class ChatBalanceListener {
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
 
+        RECENT_SPOOFED.add(Formatting.strip(t.getString()).trim());
+
         isInjecting = true;
         try {
             p.sendMessage(t, overlay);
@@ -114,6 +122,8 @@ public final class ChatBalanceListener {
                 .append(Text.literal("You have ").formatted(Formatting.WHITE))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
+
+        RECENT_SPOOFED.add(Formatting.strip(t.getString()).trim());
 
         isInjecting = true;
         try {
