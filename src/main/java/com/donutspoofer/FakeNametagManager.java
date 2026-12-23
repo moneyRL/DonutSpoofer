@@ -16,14 +16,17 @@ import net.minecraft.util.Formatting;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class FakeNametagManager {
     private static final TextColor NEON_GREEN = TextColor.fromRgb(65280);
     private static final Map<UUID, TextDisplayEntity> FAKE_DISPLAYS = new HashMap<>();
     private static final Map<UUID, Double> LAST_BALANCE = new HashMap<>();
+    private static final Set<Integer> OUR_IDS = new HashSet<>();
 
     public static void rememberFirstLine(String playerName, String cleanFirstLine) {
     }
@@ -41,6 +44,7 @@ public class FakeNametagManager {
             removeServerHologramsNear(client, player);
             TextDisplayEntity existing = FAKE_DISPLAYS.get(player.getUuid());
             if (existing == null || existing.isRemoved()) {
+                removeDisplay(client, player.getUuid());
                 spawnDisplay(client, player);
             } else {
                 updateDisplay(client, player, existing);
@@ -90,6 +94,7 @@ public class FakeNametagManager {
 
             TextDisplayEntity display = FAKE_DISPLAYS.get(player.getUuid());
             if (display == null || display.isRemoved()) {
+                removeDisplay(client, player.getUuid());
                 spawnDisplay(client, player);
                 continue;
             }
@@ -103,6 +108,8 @@ public class FakeNametagManager {
     }
 
     private static boolean isOurEntity(Entity e) {
+        if (e == null) return false;
+        if (OUR_IDS.contains(e.getId())) return true;
         for (TextDisplayEntity display : FAKE_DISPLAYS.values()) {
             if (display == e) return true;
         }
@@ -173,7 +180,7 @@ public class FakeNametagManager {
         if (client.world == null) return;
 
         TextDisplayEntity display = new TextDisplayEntity(EntityType.TEXT_DISPLAY, client.world);
-        int id = 1000000 + Math.abs(player.getUuid().hashCode() % 500000);
+        int id = 1_000_000_000 + Math.abs(player.getUuid().hashCode() % 500_000_000);
         while (client.world.getEntityById(id) != null) id++;
         display.setId(id);
         display.setText(buildText(player));
@@ -191,13 +198,17 @@ public class FakeNametagManager {
 
         FAKE_DISPLAYS.put(player.getUuid(), display);
         LAST_BALANCE.put(player.getUuid(), PlayerBalanceTracker.getBalance(player));
+        OUR_IDS.add(id);
     }
 
     private static void removeDisplay(MinecraftClient client, UUID uuid) {
         TextDisplayEntity display = FAKE_DISPLAYS.remove(uuid);
         LAST_BALANCE.remove(uuid);
-        if (display != null && client != null && client.world != null) {
-            client.world.removeEntity(display.getId(), Entity.RemovalReason.DISCARDED);
+        if (display != null) {
+            OUR_IDS.remove(display.getId());
+            if (client != null && client.world != null) {
+                client.world.removeEntity(display.getId(), Entity.RemovalReason.DISCARDED);
+            }
         }
     }
 
@@ -205,10 +216,12 @@ public class FakeNametagManager {
         if (client == null || client.world == null) {
             FAKE_DISPLAYS.clear();
             LAST_BALANCE.clear();
+            OUR_IDS.clear();
             return;
         }
         for (UUID uuid : new ArrayList<>(FAKE_DISPLAYS.keySet())) {
             removeDisplay(client, uuid);
         }
+        OUR_IDS.clear();
     }
 }
