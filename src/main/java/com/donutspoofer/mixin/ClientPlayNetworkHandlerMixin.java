@@ -1,5 +1,6 @@
 package com.donutspoofer.mixin;
 
+import com.donutspoofer.ChatBalanceListener;
 import com.donutspoofer.ConfigManager;
 import com.donutspoofer.FakeNametagManager;
 import com.donutspoofer.MoneyFormatter;
@@ -58,11 +59,25 @@ public class ClientPlayNetworkHandlerMixin {
             SpooferConfig.spoofedBalance -= total;
             ConfigManager.save();
 
-            // Only add once. Do NOT queuePayment and do NOT auto-send /bal.
-            PlayerBalanceTracker.addPayment(displayTarget, payAmount);
-            FakeNametagManager.refresh(displayTarget);
-
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
+            String self = player != null ? player.getName().getString() : "";
+            String displaySelf = SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty()
+                    ? SpooferConfig.spoofName : self;
+
+            boolean payingSelf = target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf);
+
+            if (payingSelf) {
+                PlayerBalanceTracker.addPayment(displayTarget, payAmount);
+                FakeNametagManager.refresh(displayTarget);
+            } else {
+                PlayerBalanceTracker.queuePayment(displayTarget, payAmount);
+                ChatBalanceListener.queueHiddenQuery(target);
+                MinecraftClient mc = MinecraftClient.getInstance();
+                if (mc.getNetworkHandler() != null) {
+                    mc.getNetworkHandler().sendChatCommand("bal " + target);
+                }
+            }
+
             if (player != null) {
                 player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1f);
             }
@@ -80,7 +95,7 @@ public class ClientPlayNetworkHandlerMixin {
                             .setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false).withItalic(true)))
                     .append(Text.literal(MoneyFormatter.formatChatAmount(tax) + " tax)")
                             .setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)));
-            send(msg);
+            sendSpoofed(msg);
             return;
         }
 
@@ -105,8 +120,9 @@ public class ClientPlayNetworkHandlerMixin {
                 if (target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf)) {
                     ci.cancel();
                     sendBalance(displaySelf, SpooferConfig.spoofedBalance);
+                    return;
                 }
-                // Other players: let the server answer so ChatBalanceListener reads the real balance.
+                // Other players: DO NOT CANCEL. Let server answer with current balance.
             }
             return;
         }
@@ -127,8 +143,7 @@ public class ClientPlayNetworkHandlerMixin {
                         .setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance))
                         .formatted(Formatting.WHITE));
-        p.sendMessage(t, false);
-        p.sendMessage(t, true);
+        sendSpoofedBoth(t);
     }
 
     private void sendBalance(String name, double amount) {
@@ -141,8 +156,30 @@ public class ClientPlayNetworkHandlerMixin {
                         .setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatScoreboard(amount))
                         .formatted(Formatting.WHITE));
-        p.sendMessage(t, false);
-        p.sendMessage(t, true);
+        sendSpoofedBoth(t);
+    }
+
+    private void sendSpoofedBoth(Text t) {
+        ClientPlayerEntity p = MinecraftClient.getInstance().player;
+        if (p == null) return;
+        ChatBalanceListener.setInjecting(true);
+        try {
+            p.sendMessage(t, false);
+            p.sendMessage(t, true);
+        } finally {
+            ChatBalanceListener.setInjecting(false);
+        }
+    }
+
+    private void sendSpoofed(Text t) {
+        ClientPlayerEntity p = MinecraftClient.getInstance().player;
+        if (p == null) return;
+        ChatBalanceListener.setInjecting(true);
+        try {
+            p.sendMessage(t, false);
+        } finally {
+            ChatBalanceListener.setInjecting(false);
+        }
     }
 
     private void send(Text t) {
