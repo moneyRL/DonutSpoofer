@@ -23,11 +23,14 @@ public final class ChatBalanceListener {
             "(?i)^([.A-Za-z0-9_]{2,17})\\s+has\\s+.*?\\$?\\s*([0-9]+(?:[.,][0-9]+)?\\s*[kKmMbBtT]?)");
     private static final TextColor DONUT_GREEN = TextColor.fromRgb(65280);
 
+    private static boolean isInjecting = false;
+
     private ChatBalanceListener() {
     }
 
     public static void register() {
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            if (isInjecting) return true;
             if (FakePayManager.isInjectingFakeMessage()) return true;
 
             String full = Formatting.strip(message.getString());
@@ -92,7 +95,13 @@ public final class ChatBalanceListener {
                 .append(Text.literal(display + " has ").formatted(Formatting.WHITE))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
-        p.sendMessage(t, false);
+
+        isInjecting = true;
+        try {
+            p.sendMessage(t, false);
+        } finally {
+            isInjecting = false;
+        }
     }
 
     private static void sendMoneyLine() {
@@ -104,6 +113,12 @@ public final class ChatBalanceListener {
                 .append(Text.literal("You have ").formatted(Formatting.WHITE))
                 .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
                 .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
-        p.sendMessage(t, false);
+
+        isInjecting = true;
+        try {
+            p.sendMessage(t, false);
+        } finally {
+            isInjecting = false;
+        }
     }
 }
