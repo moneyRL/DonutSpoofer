@@ -45,7 +45,6 @@ public final class ChatBalanceListener {
                 while (clean.startsWith("|")) clean = clean.substring(1).trim();
                 if (clean.isEmpty()) continue;
 
-                // Ignore lines the mod itself printed, so real balance is not overwritten.
                 if (RECENT_SPOOFED.remove(clean)) continue;
 
                 PlayerBalanceTracker.updateFromChat(clean);
