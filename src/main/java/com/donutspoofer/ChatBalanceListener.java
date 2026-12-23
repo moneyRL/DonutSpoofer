@@ -13,9 +13,14 @@ public final class ChatBalanceListener {
         "(?i)^[\\w.]{2,20}\\s+paid\\s+you\\s+\\$\\s*([0-9.,]+\\s*[KMBT]?)$"
     );
 
-    // Matches any purchase message containing "for $ <amount>" (e.g. "You bought 64 Steaks for $ 30.8K")
+    // Matches any purchase message containing "for $ <amount>"
     private static final Pattern FOR_AMOUNT_PATTERN = Pattern.compile(
         "(?i)\\bfor\\s+\\$\\s*([0-9.,]+\\s*[KMBT]?)"
+    );
+
+    // Matches server /bal response: "<IGN> has $ 994K"
+    private static final Pattern HAS_BALANCE_PATTERN = Pattern.compile(
+        "(?i)^([\\w.]{2,20})\\s+has\\s+\\$\\s*([0-9.,]+\\s*[KMBT]?)$"
     );
 
     public static void register() {
@@ -33,6 +38,17 @@ public final class ChatBalanceListener {
                 if (added > 0) {
                     SpooferConfig.spoofedBalance += added;
                     ConfigManager.save();
+                }
+                return true;
+            }
+
+            Matcher hasMatcher = HAS_BALANCE_PATTERN.matcher(raw);
+            if (hasMatcher.find()) {
+                String targetName = hasMatcher.group(1);
+                double serverBal = MoneyFormatter.parseInput(hasMatcher.group(2));
+                if (serverBal >= 0) {
+                    PlayerBalanceTracker.setServerBalance(targetName, serverBal);
+                    FakeNametagManager.refresh(targetName);
                 }
                 return true;
             }
