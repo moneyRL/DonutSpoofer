@@ -11,9 +11,6 @@ public class SpooferConfig {
 
     public static int theme = 0;
     public static boolean soundEnabled = true;
-    public static boolean fakeElytra = false;
-
-    public static double elytraPrice = 722_000_000.0;
 
     // Fake Pay
     public static boolean fakePay = false;
