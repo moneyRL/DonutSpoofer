@@ -1,7 +1,6 @@
 package com.donutspoofer.mixin;
 
 import com.donutspoofer.ChatBalanceListener;
-import com.donutspoofer.FakePayManager;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
@@ -37,8 +36,6 @@ public class InGameHudMixin {
     )
     private Text spoofOverlayBalance(Text message) {
         if (!SpooferConfig.enabled || message == null) return message;
-        if (ChatBalanceListener.isInjecting()) return message;
-        if (FakePayManager.isInjectingFakeMessage()) return message;
 
         String clean = Formatting.strip(message.getString()).trim();
         while (clean.startsWith("|")) clean = clean.substring(1).trim();
@@ -47,7 +44,10 @@ public class InGameHudMixin {
         if (matcher.find()) {
             String ign = matcher.group(1);
 
-            PlayerBalanceTracker.updateFromChat(clean);
+            if (ChatBalanceListener.isHiddenQuery(ign)) {
+                return Text.empty();
+            }
+
             double total = PlayerBalanceTracker.getBalance(ign);
 
             String display = PlayerBalanceTracker.getDisplayName(ign);
