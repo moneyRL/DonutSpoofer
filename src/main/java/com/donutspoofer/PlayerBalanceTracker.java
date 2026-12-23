@@ -14,37 +14,50 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class PlayerBalanceTracker {
-    private static final Map<String, Double> BALANCES = new HashMap<>();
+    private static final Map<String, Double> REAL_BALANCES = new HashMap<>();
+    private static final Map<String, Double> FAKE_PAYMENTS = new HashMap<>();
     private static final Map<String, String> DISPLAY_NAMES = new HashMap<>();
+
     private static final Pattern CHAT_BAL_PATTERN = Pattern.compile(
-            "(?i)^([.A-Za-z0-9_]{2,17}) has .*?([0-9]+(?:\\.[0-9]+)?[kKmMbBtT]?)");
+            "(?i)([.A-Za-z0-9_]{2,17})\\s+has\\s+.*?\\$?\\s*([0-9]+(?:[.,][0-9]+)?\\s*[kKmMbBtT]?)");
 
     public static String normalize(String ign) {
         if (ign == null) return "";
         String firstLine = ign.split("\n")[0];
         String s = Formatting.strip(firstLine).trim();
+        while (s.startsWith("|")) s = s.substring(1).trim();
         while (s.startsWith(".")) s = s.substring(1);
         return s.toLowerCase(Locale.ROOT);
     }
 
-    public static void updateFromChat(String plainMessage) {
-        if (plainMessage == null) return;
-        String cleaned = plainMessage.trim();
+    public static void updateFromChat(String rawMessage) {
+        if (rawMessage == null) return;
+
+        String cleaned = Formatting.strip(rawMessage).trim();
+        while (cleaned.startsWith("|")) cleaned = cleaned.substring(1).trim();
+
         Matcher matcher = CHAT_BAL_PATTERN.matcher(cleaned);
         if (matcher.find()) {
             String ign = matcher.group(1);
-            String amountStr = matcher.group(2);
+            String amountStr = matcher.group(2).replace(",", "");
             double parsed = MoneyFormatter.parseInput(amountStr);
-            if (parsed >= 0.0) setBalance(ign, parsed);
+            if (parsed >= 0.0) {
+                setRealBalance(ign, parsed);
+            }
         }
     }
 
-    public static void setBalance(String ign, double amount) {
+    public static void setRealBalance(String ign, double amount) {
         if (ign == null || ign.trim().isEmpty()) return;
         String key = normalize(ign);
         if (key.isEmpty()) return;
-        BALANCES.put(key, amount);
+        REAL_BALANCES.put(key, amount);
         DISPLAY_NAMES.put(key, ign.trim());
+    }
+
+    // Kept for compatibility with old calls
+    public static void setBalance(String ign, double amount) {
+        setRealBalance(ign, amount);
     }
 
     public static void addPayment(String ign, double amount) {
@@ -53,18 +66,20 @@ public class PlayerBalanceTracker {
         String key = normalize(exact);
         if (key.isEmpty()) return;
         DISPLAY_NAMES.put(key, exact);
-        double current = BALANCES.getOrDefault(key, 0.0);
-        BALANCES.put(key, current + amount);
+        double current = FAKE_PAYMENTS.getOrDefault(key, 0.0);
+        FAKE_PAYMENTS.put(key, current + amount);
     }
 
     public static double getBalance(String ign) {
         String key = normalize(ign);
-        return BALANCES.getOrDefault(key, 0.0);
+        double real = REAL_BALANCES.getOrDefault(key, 0.0);
+        double fake = FAKE_PAYMENTS.getOrDefault(key, 0.0);
+        return real + fake;
     }
 
     public static boolean hasBalance(String ign) {
         String key = normalize(ign);
-        return BALANCES.containsKey(key);
+        return REAL_BALANCES.containsKey(key) || FAKE_PAYMENTS.getOrDefault(key, 0.0) > 0.0;
     }
 
     public static String getDisplayName(String ign) {
@@ -72,14 +87,11 @@ public class PlayerBalanceTracker {
         return DISPLAY_NAMES.getOrDefault(key, ign);
     }
 
-    // ---- PlayerEntity overloads ----
-
     public static boolean hasBalance(PlayerEntity player) {
         if (player == null) return false;
         if (hasBalance(player.getName().getString())) return true;
         if (hasBalance(player.getDisplayName().getString())) return true;
-        String exact = getExactName(player.getName().getString());
-        return hasBalance(exact);
+        return hasBalance(getExactName(player.getName().getString()));
     }
 
     public static double getBalance(PlayerEntity player) {
@@ -91,7 +103,9 @@ public class PlayerBalanceTracker {
         };
         for (String c : candidates) {
             String key = normalize(c);
-            if (BALANCES.containsKey(key)) return BALANCES.get(key);
+            if (REAL_BALANCES.containsKey(key) || FAKE_PAYMENTS.getOrDefault(key, 0.0) > 0.0) {
+                return getBalance(c);
+            }
         }
         return 0.0;
     }
@@ -122,23 +136,18 @@ public class PlayerBalanceTracker {
 
         if (client != null && client.world != null) {
             Iterator<AbstractClientPlayerEntity> iterator = client.world.getPlayers().iterator();
-
             while (iterator.hasNext()) {
                 AbstractClientPlayerEntity player = iterator.next();
-
                 String[] candidates = new String[]{
                         player.getName().getString(),
                         player.getUuid().toString(),
                         player.getDisplayName().getString()
                 };
-
                 for (String candidate : candidates) {
                     if (candidate == null) continue;
-
                     String firstLine = candidate.split("\n")[0];
                     String stripped = Formatting.strip(firstLine).trim();
                     String withoutDot = stripped.startsWith(".") ? stripped.substring(1) : stripped;
-
                     if (withoutDot.equalsIgnoreCase(plainLower)) {
                         return stripped;
                     }
@@ -149,16 +158,13 @@ public class PlayerBalanceTracker {
         if (client != null && client.getNetworkHandler() != null) {
             for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
                 String profileName = entry.getProfile().name();
-
                 if (profileName != null && profileName.equalsIgnoreCase(plainLower)) {
                     return (hasDot ? "." : "") + profileName;
                 }
-
                 if (entry.getDisplayName() != null) {
                     String firstLine = entry.getDisplayName().getString().split("\n")[0];
                     String display = Formatting.strip(firstLine).trim();
                     String withoutDot = display.startsWith(".") ? display.substring(1) : display;
-
                     if (withoutDot.equalsIgnoreCase(plainLower)) {
                         return display;
                     }
@@ -171,11 +177,12 @@ public class PlayerBalanceTracker {
     }
 
     public static void clear() {
-        BALANCES.clear();
+        REAL_BALANCES.clear();
+        FAKE_PAYMENTS.clear();
         DISPLAY_NAMES.clear();
     }
 
     public static Map<String, Double> getAllBalances() {
-        return BALANCES;
+        return REAL_BALANCES;
     }
 }
