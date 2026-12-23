@@ -101,7 +101,7 @@ public class PlayerBalanceTracker {
             Iterator<PlayerListEntry> var6 = client.getNetworkHandler().getPlayerList().iterator();
             while (var6.hasNext()) {
                 PlayerListEntry entry = var6.next();
-                String profileName = entry.getProfile().getName();
+                String profileName = entry.getProfile().name();
                 if (profileName != null && profileName.equalsIgnoreCase(plainLower)) {
                     return (hasDot ? "." : "") + profileName;
                 }
