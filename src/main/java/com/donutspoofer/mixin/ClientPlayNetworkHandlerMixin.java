@@ -58,7 +58,7 @@ public class ClientPlayNetworkHandlerMixin {
             SpooferConfig.spoofedBalance -= total;
             ConfigManager.save();
 
-            // Old behavior: add payment directly, no auto /bal.
+            // Only add once. Do NOT queuePayment and do NOT auto-send /bal.
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
             FakeNametagManager.refresh(displayTarget);
 
@@ -106,7 +106,7 @@ public class ClientPlayNetworkHandlerMixin {
                     ci.cancel();
                     sendBalance(displaySelf, SpooferConfig.spoofedBalance);
                 }
-                // Other players: let server reply so ChatBalanceListener reads real balance.
+                // Other players: let the server answer so ChatBalanceListener reads the real balance.
             }
             return;
         }
