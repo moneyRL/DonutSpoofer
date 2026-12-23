@@ -25,7 +25,11 @@ public final class FakePayManager {
     private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x00FF00);
 
     private static final String[] FALLBACK_NAMES = {
-            "Player123", "Steve", "Alex", "NoobSlayer", "Miner42", "Crafty", "Pixel", "Blocky"
+            "Steve", "Alex", "Miner42", "Crafty", "Pixel", "Blocky", "NoobSlayer",
+            "DiamondDan", "IronMike", "GoldGoblin", "RedstoneRay", "EnderEvan",
+            "CreeperCarl", "ZombieZack", "SkeletonSam", "BlazeBrad", "GhastGary",
+            "PiglinPete", "VillagerVic", "WardenWes", "ShulkerShane", "TotemTom",
+            "BeaconBen", "AnvilAndy", "EnchantEli", "BrewingBob", "FishingFinn"
     };
 
     private static final Set<String> EXCLUDED_KEYS = new HashSet<>();
@@ -116,12 +120,12 @@ public final class FakePayManager {
     }
 
     private static String pickUniqueRandomOnlineIgn(MinecraftClient mc) {
-        List<String> pool = new ArrayList<>();
-
         String selfName = mc.player != null ? mc.player.getName().getString() : "";
         String spoofName = SpooferConfig.spoofName != null ? SpooferConfig.spoofName : "";
         String selfKey = keyOf(selfName);
         String spoofKey = keyOf(spoofName);
+
+        List<String> pool = new ArrayList<>();
 
         if (mc.getNetworkHandler() != null && mc.player != null) {
             Collection<PlayerListEntry> rawList = mc.getNetworkHandler().getPlayerList();
@@ -129,22 +133,16 @@ public final class FakePayManager {
 
             int start = entries.size() > 5000 ? 5000 : entries.size() / 2;
 
-            for (int i = start; i < entries.size(); i++) {
-                PlayerListEntry entry = entries.get(i);
-                if (entry.getProfile() == null || entry.getProfile().name() == null) continue;
+            // First pass: middle/end of list
+            collectPool(entries, start, entries.size(), selfKey, spoofKey, pool);
 
-                String name = entry.getProfile().name();
-                if (name.isBlank()) continue;
-
-                String key = keyOf(name);
-                if (key.equals(selfKey) || key.equals(spoofKey)) continue;
-                if (EXCLUDED_KEYS.contains(key)) continue;
-                if (USED_SENDERS.contains(key)) continue;
-
-                pool.add(name);
+            // Second pass: full list if middle gave nothing
+            if (pool.isEmpty()) {
+                collectPool(entries, 0, entries.size(), selfKey, spoofKey, pool);
             }
         }
 
+        // Third pass: realistic fallback names
         if (pool.isEmpty()) {
             for (String name : FALLBACK_NAMES) {
                 String key = keyOf(name);
@@ -155,16 +153,39 @@ public final class FakePayManager {
             }
         }
 
+        // Last resort: clear used set and retry online list, never generate Player####
+        if (pool.isEmpty() && mc.getNetworkHandler() != null && mc.player != null) {
+            USED_SENDERS.clear();
+            Collection<PlayerListEntry> rawList = mc.getNetworkHandler().getPlayerList();
+            List<PlayerListEntry> entries = new ArrayList<>(rawList);
+            collectPool(entries, 0, entries.size(), selfKey, spoofKey, pool);
+        }
+
         if (pool.isEmpty()) {
-            String generated;
-            do {
-                generated = "Player" + (1000 + RNG.nextInt(9000));
-            } while (USED_SENDERS.contains(keyOf(generated)));
-            pool.add(generated);
+            // Absolute fallback, still not Player####
+            return "Steve";
         }
 
         String chosen = pool.get(RNG.nextInt(pool.size()));
         USED_SENDERS.add(keyOf(chosen));
         return chosen;
+    }
+
+    private static void collectPool(List<PlayerListEntry> entries, int start, int end,
+                                    String selfKey, String spoofKey, List<String> pool) {
+        for (int i = start; i < end; i++) {
+            PlayerListEntry entry = entries.get(i);
+            if (entry.getProfile() == null || entry.getProfile().name() == null) continue;
+
+            String name = entry.getProfile().name();
+            if (name.isBlank()) continue;
+
+            String key = keyOf(name);
+            if (key.equals(selfKey) || key.equals(spoofKey)) continue;
+            if (EXCLUDED_KEYS.contains(key)) continue;
+            if (USED_SENDERS.contains(key)) continue;
+
+            pool.add(name);
+        }
     }
 }
