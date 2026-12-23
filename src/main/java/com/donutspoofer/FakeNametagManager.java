@@ -36,19 +36,6 @@ public class FakeNametagManager {
     public static void rememberFirstLine(String playerName, String cleanFirstLine) {
     }
 
-    public static void captureServerBalance(String targetName) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.world == null) return;
-
-        String normTarget = PlayerBalanceTracker.normalize(targetName);
-        for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
-            if (PlayerBalanceTracker.normalize(player.getName().getString()).equals(normTarget)) {
-                scanHologramsNear(client, player, false);
-                return;
-            }
-        }
-    }
-
     public static void refresh(String targetName) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.world == null) return;
@@ -79,9 +66,7 @@ public class FakeNametagManager {
             String name = player.getName().getString();
             if (player.squaredDistanceTo(client.player) > 128.0 * 128.0) continue;
 
-            if (PlayerBalanceTracker.hasBalance(name)) {
-                scanHologramsNear(client, player, true);
-            }
+            scanHologramsNear(client, player, true);
 
             if (!PlayerBalanceTracker.hasBalance(name)) continue;
 
@@ -146,7 +131,6 @@ public class FakeNametagManager {
 
     private static void hideHologram(Entity e) {
         if (e instanceof ArmorStandEntity as) {
-            as.setCustomName(Text.empty());
             as.setCustomNameVisible(false);
         } else if (e instanceof TextDisplayEntity td) {
             td.setText(Text.empty());
