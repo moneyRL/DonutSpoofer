@@ -15,6 +15,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 
@@ -29,6 +30,28 @@ public final class FakePayManager {
         "sxnny", "zKryo", "DripzMC", "vNolan", "Trixzy_",
         "hxnter", "MiloPvP", "Braxton_", "JadenMC", "yoshi2k"
     };
+
+    private static final Set<String> EXCLUDED_IGNS = new HashSet<>();
+
+    static {
+        String[] excluded = {
+            "Munkerlich", "showered", "BobIsFound", "Napooo_", "CaptainMoose35", ".DeputyARK",
+            "3ted", "Acash007", "AidenAnden", "AmIFocused", "AranSP", "Artjomsensai", "Asoxcpvp",
+            "Austtin", "Bambus_xx", "Blurpsaur22", "Brutel_", "ClassicBBQ", "CycloneLwk", "DABsHere",
+            "DanIsNotThatCool", "DeathHeaven_", "Dovid999", "Dranko0", "DziuMan", "EmeryXD", "Eric23141",
+            "Farex_x", "Fire_Azure", "Firethobias", "FishyYT24", "FlewBTW", "Geisterstriker", "GhostPulse_",
+            "Globor", "Golbary", "Gopablox", "Hagarry", "HereIsYou", "IVN22", "ImJenC", "ImZeptic",
+            "InvestInBleach", "Itachi66R", "ItsNateTK", "Itz06_", "JeremyMG84", "Jxhn4221", "Kaddence",
+            "KlingMC_Taxman", "Lizard_123", "LavaBoiOllie", "Lehmasten", "_Dom_M", "DrewBTW", "Gaara",
+            "SkyNut", "_SkyNut_", "ale4xe", "azna5qixl", "b487754", "bloodled", "budzmc", "cr0pet0r",
+            "cwnble", "drvetlenut", "ella_1_1", "epoiw", "far1x", "gildeds_", "goblinmin", "hmso",
+            "hristothecapy2", "iam_eli1as", "ibfel", "ikow_", "iraqiunc", "itzb4tman", "jellysissy",
+            "kazm_k", "kyyross", "67vines"
+        };
+        for (String s : excluded) {
+            EXCLUDED_IGNS.add(normalizeIgn(s));
+        }
+    }
 
     private static final Set<String> RECENT_SENDERS = new HashSet<>();
     private static boolean payKeyWasDown = false;
@@ -87,9 +110,10 @@ public final class FakePayManager {
     private static String pickUniqueRandomOnlineIgn(MinecraftClient mc) {
         List<String> pool = new ArrayList<>();
 
-        if (mc.getNetworkHandler() != null && mc.player != null) {
-            String selfName = mc.player.getName().getString();
+        String selfName = mc.player != null ? mc.player.getName().getString() : "";
+        String spoofName = SpooferConfig.spoofName != null ? SpooferConfig.spoofName : "";
 
+        if (mc.getNetworkHandler() != null && mc.player != null) {
             Collection<PlayerListEntry> rawList = mc.getNetworkHandler().getPlayerList();
             List<PlayerListEntry> entries = new ArrayList<>(rawList);
 
@@ -102,20 +126,30 @@ public final class FakePayManager {
 
             for (int i = start; i < entries.size(); i++) {
                 PlayerListEntry entry = entries.get(i);
-                if (entry.getProfile() != null && entry.getProfile().name() != null) {
-                    String name = entry.getProfile().name();
-                    if (!name.isBlank()
-                            && !name.equalsIgnoreCase(selfName)
-                            && (SpooferConfig.spoofName == null
-                                || !name.equalsIgnoreCase(SpooferConfig.spoofName))) {
-                        pool.add(name);
-                    }
-                }
+                if (entry.getProfile() == null || entry.getProfile().name() == null) continue;
+
+                String name = entry.getProfile().name();
+                if (name.isBlank()) continue;
+                if (name.equalsIgnoreCase(selfName)) continue;
+                if (!spoofName.isEmpty() && name.equalsIgnoreCase(spoofName)) continue;
+                if (isExcluded(name)) continue;
+
+                pool.add(name);
             }
         }
 
         if (pool.isEmpty()) {
-            Collections.addAll(pool, FALLBACK_IGNS);
+            for (String name : FALLBACK_IGNS) {
+                if (name == null || name.isBlank()) continue;
+                if (name.equalsIgnoreCase(selfName)) continue;
+                if (!spoofName.isEmpty() && name.equalsIgnoreCase(spoofName)) continue;
+                if (isExcluded(name)) continue;
+                pool.add(name);
+            }
+        }
+
+        if (pool.isEmpty()) {
+            pool.add("Player");
         }
 
         List<String> fresh = new ArrayList<>();
@@ -132,5 +166,16 @@ public final class FakePayManager {
         String chosen = fresh.get(RNG.nextInt(fresh.size()));
         RECENT_SENDERS.add(chosen);
         return chosen;
+    }
+
+    private static String normalizeIgn(String name) {
+        if (name == null) return "";
+        String s = name.toLowerCase(Locale.ROOT).trim();
+        while (s.startsWith(".")) s = s.substring(1);
+        return s;
+    }
+
+    private static boolean isExcluded(String name) {
+        return EXCLUDED_IGNS.contains(normalizeIgn(name));
     }
 }
