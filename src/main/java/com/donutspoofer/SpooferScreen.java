@@ -108,8 +108,7 @@ public class SpooferScreen extends Screen {
                         new Mod("Custom Sky", true),
                         new Mod("Custom Skin", true),
                         new Mod("Spoofer", true),
-                        new Mod("Fake Pay", true),
-                        new Mod("Fake Elytra", true)
+                        new Mod("Fake Pay", true)
                 }),
                 makePanel("panel_hud", "HUD", 160, 30, new Mod[]{
                         new Mod("Watermark", true),
@@ -216,7 +215,6 @@ public class SpooferScreen extends Screen {
             case "Custom Skin" -> SpooferConfig.customSkin;
             case "Spoofer" -> SpooferConfig.enabled;
             case "Fake Pay" -> SpooferConfig.fakePay;
-            case "Fake Elytra" -> SpooferConfig.fakeElytra;
             default -> {
                 HudElement e = findHud(hudId(mod));
                 yield e != null && e.visible;
@@ -238,7 +236,6 @@ public class SpooferScreen extends Screen {
             }
             case "Spoofer" -> { SpooferConfig.enabled = !SpooferConfig.enabled; ConfigManager.save(); }
             case "Fake Pay" -> { SpooferConfig.fakePay = !SpooferConfig.fakePay; ConfigManager.save(); }
-            case "Fake Elytra" -> { SpooferConfig.fakeElytra = !SpooferConfig.fakeElytra; ConfigManager.save(); }
             default -> {
                 HudElement e = findHud(hudId(mod));
                 if (e != null) {
@@ -277,7 +274,6 @@ public class SpooferScreen extends Screen {
             case "Hand Aura", "Floating Relics", "Trail" -> 26;
             case "Spoofer" -> 126;
             case "Fake Pay" -> 54;
-            case "Fake Elytra" -> 32;
             case "Watermark", "Coords" -> 52;
             case "Theme" -> 100;
             case "Settings" -> 78;
@@ -644,10 +640,6 @@ public class SpooferScreen extends Screen {
             drawButton(sx + 6, y, sw - 12, 18, "Pay Now (10M-200M)", acc, 0xFF7C96FF, 0xFFFFFFFF, mx, my,
                     b -> { if (b == 0) FakePayManager.triggerFakePay(); });
 
-        } else if ("Fake Elytra".equals(m.name)) {
-            renderInput(sx + 6, y, sw - 12, "Price",
-                    MoneyFormatter.formatScoreboard(SpooferConfig.elytraPrice), "Price", mx, my);
-
         } else if ("Watermark".equals(m.name) || "Coords".equals(m.name)) {
             HudElement e = findHud(hudId(m.name));
             if (e == null) {
@@ -802,10 +794,6 @@ public class SpooferScreen extends Screen {
             }
             case "Days" -> SpooferConfig.spoofPlaytimeDays = inputBuffer.trim();
             case "Hours" -> SpooferConfig.spoofPlaytimeHours = inputBuffer.trim();
-            case "Price" -> {
-                double parsed = MoneyFormatter.parseInput(inputBuffer);
-                if (parsed > 0) SpooferConfig.elytraPrice = parsed;
-            }
             default -> { }
         }
         ConfigManager.save();
