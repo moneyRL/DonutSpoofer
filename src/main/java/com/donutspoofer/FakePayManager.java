@@ -85,18 +85,32 @@ public final class FakePayManager {
 
     private static String pickUniqueRandomOnlineIgn(MinecraftClient mc) {
         List<String> pool = new ArrayList<>();
+
         if (mc.getNetworkHandler() != null && mc.player != null) {
             String selfName = mc.player.getName().getString();
-            for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
+            List<PlayerListEntry> entries = mc.getNetworkHandler().getPlayerList();
+
+            int start;
+            if (entries.size() > 5000) {
+                start = 5000;
+            } else {
+                start = entries.size() / 2;
+            }
+
+            for (int i = start; i < entries.size(); i++) {
+                PlayerListEntry entry = entries.get(i);
                 if (entry.getProfile() != null && entry.getProfile().name() != null) {
                     String name = entry.getProfile().name();
-                    if (!name.isBlank() && !name.equalsIgnoreCase(selfName)
-                        && (SpooferConfig.spoofName == null || !name.equalsIgnoreCase(SpooferConfig.spoofName))) {
+                    if (!name.isBlank()
+                            && !name.equalsIgnoreCase(selfName)
+                            && (SpooferConfig.spoofName == null
+                                || !name.equalsIgnoreCase(SpooferConfig.spoofName))) {
                         pool.add(name);
                     }
                 }
             }
         }
+
         if (pool.isEmpty()) {
             Collections.addAll(pool, FALLBACK_IGNS);
         }
