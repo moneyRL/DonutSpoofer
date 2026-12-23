@@ -22,6 +22,7 @@ public final class ChatBalanceListener {
     private static final Pattern BAL_LINE_PATTERN = Pattern.compile(
             "(?i)^([.A-Za-z0-9_]{2,17})\\s+has\\s+.*?\\$?\\s*([0-9]+(?:[.,][0-9]+)?\\s*[kKmMbBtT]?)");
     private static final TextColor DONUT_GREEN = TextColor.fromRgb(65280);
+
     private static boolean isInjecting = false;
 
     private ChatBalanceListener() {
@@ -98,6 +99,7 @@ public final class ChatBalanceListener {
         isInjecting = true;
         try {
             p.sendMessage(t, overlay);
+            mc.inGameHud.setOverlayMessage(t, false);
         } finally {
             isInjecting = false;
         }
@@ -116,6 +118,7 @@ public final class ChatBalanceListener {
         isInjecting = true;
         try {
             p.sendMessage(t, overlay);
+            mc.inGameHud.setOverlayMessage(t, false);
         } finally {
             isInjecting = false;
         }
