@@ -58,26 +58,11 @@ public class ClientPlayNetworkHandlerMixin {
             SpooferConfig.spoofedBalance -= total;
             ConfigManager.save();
 
-            MinecraftClient mc = MinecraftClient.getInstance();
-            ClientPlayerEntity player = mc.player;
-
-            String self = player != null ? player.getName().getString() : "";
-            String displaySelf = SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty()
-                    ? SpooferConfig.spoofName : self;
-
-            boolean payingSelf = target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf);
-
-            if (payingSelf) {
-                PlayerBalanceTracker.addPayment(displayTarget, payAmount);
-            } else {
-                PlayerBalanceTracker.queuePayment(displayTarget, payAmount);
-                if (mc.getNetworkHandler() != null) {
-                    mc.getNetworkHandler().sendChatCommand("bal " + target);
-                }
-            }
-
+            // Old behavior: add payment directly, no auto /bal.
+            PlayerBalanceTracker.addPayment(displayTarget, payAmount);
             FakeNametagManager.refresh(displayTarget);
 
+            ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player != null) {
                 player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1f);
             }
@@ -121,8 +106,7 @@ public class ClientPlayNetworkHandlerMixin {
                     ci.cancel();
                     sendBalance(displaySelf, SpooferConfig.spoofedBalance);
                 }
-                // For other players: do not cancel. Let the server reply so
-                // ChatBalanceListener / InGameHudMixin can read the real balance.
+                // Other players: let server reply so ChatBalanceListener reads real balance.
             }
             return;
         }
