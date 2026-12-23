@@ -25,6 +25,10 @@ public final class ChatBalanceListener {
 
     private static boolean isInjecting = false;
 
+    public static boolean isInjecting() {
+        return isInjecting;
+    }
+
     private ChatBalanceListener() {
     }
 
@@ -99,7 +103,6 @@ public final class ChatBalanceListener {
         isInjecting = true;
         try {
             p.sendMessage(t, overlay);
-            mc.inGameHud.setOverlayMessage(t, false);
         } finally {
             isInjecting = false;
         }
@@ -118,7 +121,6 @@ public final class ChatBalanceListener {
         isInjecting = true;
         try {
             p.sendMessage(t, overlay);
-            mc.inGameHud.setOverlayMessage(t, false);
         } finally {
             isInjecting = false;
         }
