@@ -32,9 +32,11 @@ public class FakeNametagManager {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.world == null) return;
 
-        String normTarget = PlayerBalanceTracker.normalize(targetName);
+        String normTarget = PlayerBalanceTracker.keyOf(targetName);
         for (PlayerEntity player : client.world.getPlayers()) {
-            if (!PlayerBalanceTracker.normalize(player.getName().getString()).equals(normTarget)) continue;
+            String profileNorm = PlayerBalanceTracker.keyOf(player.getName().getString());
+            String displayNorm = PlayerBalanceTracker.keyOf(player.getDisplayName().getString());
+            if (!profileNorm.equals(normTarget) && !displayNorm.equals(normTarget)) continue;
 
             removeServerHologramsNear(client, player);
             removeDisplay(client, player.getUuid());
@@ -53,7 +55,6 @@ public class FakeNametagManager {
             return;
         }
 
-        // Remove server holograms near tracked players
         List<Integer> toRemove = new ArrayList<>();
         for (Entity e : client.world.getEntities()) {
             if (e instanceof ArmorStandEntity as) {
@@ -78,23 +79,23 @@ public class FakeNametagManager {
 
         List<UUID> active = new ArrayList<>();
         for (PlayerEntity player : client.world.getPlayers()) {
-            String name = player.getName().getString();
-            if (PlayerBalanceTracker.hasBalance(name) && player.distanceTo(client.player) <= 16384.0) {
-                active.add(player.getUuid());
+            if (!PlayerBalanceTracker.isKnown(player)) continue;
+            if (player.distanceTo(client.player) > 16384.0) continue;
 
-                double bal = PlayerBalanceTracker.getBalance(name);
-                TextDisplayEntity display = FAKE_DISPLAYS.get(player.getUuid());
-                Double lastBal = LAST_BALANCE.get(player.getUuid());
+            active.add(player.getUuid());
 
-                if (display != null && !display.isRemoved() && lastBal != null
-                        && Math.abs(lastBal - bal) <= 0.5) {
-                    display.setPosition(player.getX(),
-                            player.getY() + player.getStandingEyeHeight() + 0.3,
-                            player.getZ());
-                } else {
-                    removeDisplay(client, player.getUuid());
-                    spawnDisplay(client, player);
-                }
+            double bal = PlayerBalanceTracker.getBalance(player);
+            TextDisplayEntity display = FAKE_DISPLAYS.get(player.getUuid());
+            Double lastBal = LAST_BALANCE.get(player.getUuid());
+
+            if (display != null && !display.isRemoved() && lastBal != null
+                    && Math.abs(lastBal - bal) <= 0.5) {
+                display.setPosition(player.getX(),
+                        player.getY() + player.getStandingEyeHeight() + 0.3,
+                        player.getZ());
+            } else {
+                removeDisplay(client, player.getUuid());
+                spawnDisplay(client, player);
             }
         }
 
@@ -140,10 +141,8 @@ public class FakeNametagManager {
 
     private static boolean isNearTrackedPlayer(MinecraftClient client, Entity hologram) {
         for (PlayerEntity player : client.world.getPlayers()) {
-            if (PlayerBalanceTracker.hasBalance(player.getName().getString())
-                    && hologram.distanceTo(player) <= 16.0) {
-                return true;
-            }
+            if (!PlayerBalanceTracker.isKnown(player)) continue;
+            if (hologram.distanceTo(player) <= 16.0) return true;
         }
         return false;
     }
@@ -151,11 +150,12 @@ public class FakeNametagManager {
     private static void spawnDisplay(MinecraftClient client, PlayerEntity player) {
         if (client.world == null) return;
 
-        String rawName = player.getName().getString();
-        double bal = PlayerBalanceTracker.getBalance(rawName);
-        String displayName = PlayerBalanceTracker.getDisplayName(rawName);
+        removeServerHologramsNear(client, player);
+
+        double bal = PlayerBalanceTracker.getBalance(player);
+        String displayName = PlayerBalanceTracker.getDisplayName(player);
         if (displayName == null || displayName.isEmpty()) {
-            displayName = rawName;
+            displayName = player.getName().getString();
         }
 
         MutableText text = Text.literal(displayName + "\n")
@@ -167,7 +167,7 @@ public class FakeNametagManager {
 
         TextDisplayEntity display = new TextDisplayEntity(EntityType.TEXT_DISPLAY, client.world);
         int id = 1000000 + Math.abs(player.getUuid().hashCode() % 500000);
-        if (client.world.getEntityById(id) != null) id++;
+        while (client.world.getEntityById(id) != null) id++;
         display.setId(id);
         display.setText(text);
 
