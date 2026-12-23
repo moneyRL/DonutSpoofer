@@ -11,6 +11,7 @@ import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -88,7 +89,9 @@ public final class FakePayManager {
 
         if (mc.getNetworkHandler() != null && mc.player != null) {
             String selfName = mc.player.getName().getString();
-            List<PlayerListEntry> entries = mc.getNetworkHandler().getPlayerList();
+
+            Collection<PlayerListEntry> rawList = mc.getNetworkHandler().getPlayerList();
+            List<PlayerListEntry> entries = new ArrayList<>(rawList);
 
             int start;
             if (entries.size() > 5000) {
