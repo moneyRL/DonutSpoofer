@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 public class PlayerBalanceTracker {
     private static final Map<String, Double> REAL_BALANCES = new HashMap<>();
     private static final Map<String, Double> FAKE_PAYMENTS = new HashMap<>();
+    private static final Map<String, Double> PENDING_PAYMENTS = new HashMap<>();
     private static final Map<String, String> DISPLAY_NAMES = new HashMap<>();
 
     private static final Pattern CHAT_BAL_PATTERN = Pattern.compile(
@@ -48,7 +49,10 @@ public class PlayerBalanceTracker {
             String ign = matcher.group(1);
             String amountStr = matcher.group(2).replace(",", "");
             double parsed = MoneyFormatter.parseInput(amountStr);
-            if (parsed >= 0.0) setRealBalance(ign, parsed);
+            if (parsed >= 0.0) {
+                setRealBalance(ign, parsed);
+                applyPending(ign);
+            }
         }
     }
 
@@ -64,46 +68,46 @@ public class PlayerBalanceTracker {
         setRealBalance(ign, amount);
     }
 
+    public static void queuePayment(String ign, double amount) {
+        if (ign == null || ign.trim().isEmpty()) return;
+        String exact = getExactName(ign);
+        String key = keyOf(exact);
+        if (key.isEmpty()) return;
+        DISPLAY_NAMES.put(key, exact);
+        PENDING_PAYMENTS.put(key, PENDING_PAYMENTS.getOrDefault(key, 0.0) + amount);
+    }
+
+    public static void applyPending(String ign) {
+        String key = keyOf(ign);
+        if (key.isEmpty()) return;
+        Double pending = PENDING_PAYMENTS.remove(key);
+        if (pending != null && pending > 0.0) {
+            FAKE_PAYMENTS.put(key, FAKE_PAYMENTS.getOrDefault(key, 0.0) + pending);
+        }
+    }
+
     public static void addPayment(String ign, double amount) {
         if (ign == null || ign.trim().isEmpty()) return;
         String exact = getExactName(ign);
         String key = keyOf(exact);
         if (key.isEmpty()) return;
         DISPLAY_NAMES.put(key, exact);
-
-        Set<String> keys = new HashSet<>();
-        keys.add(key);
-        String rawKey = keyOf(ign);
-        if (!rawKey.isEmpty()) keys.add(rawKey);
-
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.world != null) {
-            for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
-                String pKey = keyOf(player.getName().getString());
-                String dKey = keyOf(player.getDisplayName().getString());
-                if (pKey.equals(key) || dKey.equals(key) || pKey.equals(rawKey) || dKey.equals(rawKey)) {
-                    keys.add(pKey);
-                    keys.add(dKey);
-                    break;
-                }
-            }
-        }
-        for (String k : keys) {
-            if (k.isEmpty()) continue;
-            FAKE_PAYMENTS.put(k, FAKE_PAYMENTS.getOrDefault(k, 0.0) + amount);
-        }
+        FAKE_PAYMENTS.put(key, FAKE_PAYMENTS.getOrDefault(key, 0.0) + amount);
     }
 
     public static double getBalance(String ign) {
         String key = keyOf(ign);
         double real = REAL_BALANCES.getOrDefault(key, 0.0);
         double fake = FAKE_PAYMENTS.getOrDefault(key, 0.0);
-        return real + fake;
+        double pending = PENDING_PAYMENTS.getOrDefault(key, 0.0);
+        return real + fake + pending;
     }
 
     public static boolean hasBalance(String ign) {
         String key = keyOf(ign);
-        return REAL_BALANCES.containsKey(key) || FAKE_PAYMENTS.getOrDefault(key, 0.0) > 0.0;
+        return REAL_BALANCES.containsKey(key)
+                || FAKE_PAYMENTS.getOrDefault(key, 0.0) > 0.0
+                || PENDING_PAYMENTS.getOrDefault(key, 0.0) > 0.0;
     }
 
     public static boolean isKnown(PlayerEntity player) {
@@ -117,6 +121,7 @@ public class PlayerBalanceTracker {
             String key = keyOf(c);
             if (REAL_BALANCES.containsKey(key)
                     || FAKE_PAYMENTS.containsKey(key)
+                    || PENDING_PAYMENTS.containsKey(key)
                     || DISPLAY_NAMES.containsKey(key)) {
                 return true;
             }
@@ -149,7 +154,9 @@ public class PlayerBalanceTracker {
         };
         for (String c : candidates) {
             String key = keyOf(c);
-            if (REAL_BALANCES.containsKey(key) || FAKE_PAYMENTS.getOrDefault(key, 0.0) > 0.0) {
+            if (REAL_BALANCES.containsKey(key)
+                    || FAKE_PAYMENTS.getOrDefault(key, 0.0) > 0.0
+                    || PENDING_PAYMENTS.getOrDefault(key, 0.0) > 0.0) {
                 return getBalance(c);
             }
         }
@@ -219,6 +226,7 @@ public class PlayerBalanceTracker {
     public static void clear() {
         REAL_BALANCES.clear();
         FAKE_PAYMENTS.clear();
+        PENDING_PAYMENTS.clear();
         DISPLAY_NAMES.clear();
     }
 
