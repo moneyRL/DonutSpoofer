@@ -84,7 +84,6 @@ public class PlayerBalanceTracker {
         }
     }
 
-    // Single-key version: one payment is stored exactly once.
     public static void addPayment(String ign, double amount) {
         if (ign == null || ign.trim().isEmpty()) return;
         String exact = getExactName(ign);
