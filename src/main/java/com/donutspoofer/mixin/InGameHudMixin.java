@@ -42,9 +42,6 @@ public class InGameHudMixin {
         Matcher matcher = BAL_LINE_PATTERN.matcher(clean);
         if (matcher.find()) {
             String ign = matcher.group(1);
-
-            // Update the real balance from this actionbar line, then add fake payments.
-            PlayerBalanceTracker.updateFromChat(clean);
             double total = PlayerBalanceTracker.getBalance(ign);
 
             String display = PlayerBalanceTracker.getDisplayName(ign);
