@@ -18,13 +18,16 @@ public final class ChatBalanceListener {
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
             String raw = message.getString();
 
+            // Parses server balance responses like "moneyRL2808 has $994M"
+            PlayerBalanceTracker.updateFromChat(raw);
+
             Matcher paid = PAID_YOU_PATTERN.matcher(raw);
             if (paid.matches()) {
                 String amountStr = paid.group(1);
                 double amount = MoneyFormatter.parseInput(amountStr);
                 if (amount > 0) {
-                    // Placeholder. The original decompiled lambda body was lost.
-                    // Add the original balance update logic here if you recover it.
+                    SpooferConfig.spoofedBalance += amount;
+                    ConfigManager.save();
                 }
             }
 
@@ -33,7 +36,7 @@ public final class ChatBalanceListener {
                 String amountStr = forAmt.group(1);
                 double amount = MoneyFormatter.parseInput(amountStr);
                 if (amount > 0) {
-                    // Placeholder for the "for $..." pattern.
+                    // Reserved for any additional "for $..." handling.
                 }
             }
 
