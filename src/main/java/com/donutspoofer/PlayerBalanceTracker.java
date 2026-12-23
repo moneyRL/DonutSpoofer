@@ -7,11 +7,9 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Formatting;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -86,6 +84,7 @@ public class PlayerBalanceTracker {
         }
     }
 
+    // Single-key version: one payment is stored exactly once.
     public static void addPayment(String ign, double amount) {
         if (ign == null || ign.trim().isEmpty()) return;
         String exact = getExactName(ign);
@@ -199,7 +198,9 @@ public class PlayerBalanceTracker {
                     String firstLine = candidate.split("\n")[0];
                     String stripped = Formatting.strip(firstLine).trim();
                     String withoutDot = stripped.startsWith(".") ? stripped.substring(1) : stripped;
-                    if (keyOf(withoutDot).equals(plainLower)) return stripped;
+                    if (keyOf(withoutDot).equals(plainLower)) {
+                        return hasDot && !stripped.startsWith(".") ? "." + stripped : stripped;
+                    }
                 }
             }
         }
@@ -214,7 +215,9 @@ public class PlayerBalanceTracker {
                     String firstLine = entry.getDisplayName().getString().split("\n")[0];
                     String display = Formatting.strip(firstLine).trim();
                     String withoutDot = display.startsWith(".") ? display.substring(1) : display;
-                    if (keyOf(withoutDot).equals(plainLower)) return display;
+                    if (keyOf(withoutDot).equals(plainLower)) {
+                        return hasDot && !display.startsWith(".") ? "." + display : display;
+                    }
                 }
             }
         }
