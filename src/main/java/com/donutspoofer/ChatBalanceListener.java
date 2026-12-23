@@ -18,11 +18,6 @@ public final class ChatBalanceListener {
         "(?i)\\bfor\\s+\\$\\s*([0-9.,]+\\s*[KMBT]?)"
     );
 
-    // Matches server /bal response: "<IGN> has $ 994K"
-    private static final Pattern HAS_BALANCE_PATTERN = Pattern.compile(
-        "(?i)^([\\w.]{2,20})\\s+has\\s+\\$\\s*([0-9.,]+\\s*[KMBT]?)$"
-    );
-
     public static void register() {
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
             if (overlay || !SpooferConfig.enabled || FakePayManager.isInjectingFakeMessage()) {
@@ -38,17 +33,6 @@ public final class ChatBalanceListener {
                 if (added > 0) {
                     SpooferConfig.spoofedBalance += added;
                     ConfigManager.save();
-                }
-                return true;
-            }
-
-            Matcher hasMatcher = HAS_BALANCE_PATTERN.matcher(raw);
-            if (hasMatcher.find()) {
-                String targetName = hasMatcher.group(1);
-                double serverBal = MoneyFormatter.parseInput(hasMatcher.group(2));
-                if (serverBal >= 0) {
-                    PlayerBalanceTracker.setServerBalance(targetName, serverBal);
-                    FakeNametagManager.refresh(targetName);
                 }
                 return true;
             }
