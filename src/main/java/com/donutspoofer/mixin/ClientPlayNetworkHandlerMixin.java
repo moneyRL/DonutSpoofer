@@ -50,6 +50,9 @@ public class ClientPlayNetworkHandlerMixin {
                 return;
             }
             SpooferConfig.spoofedBalance -= total;
+            ConfigManager.save();
+
+            // Adds to fake payment pool for the target
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
             FakeNametagManager.refresh(displayTarget);
 
@@ -75,10 +78,9 @@ public class ClientPlayNetworkHandlerMixin {
             return;
         }
 
-        if (lower.equals("bal") || lower.equals("balance") || lower.equals("money")
-                || lower.startsWith("bal ") || lower.startsWith("balance ") || lower.startsWith("money ")) {
+        if (lower.equals("bal") || lower.equals("balance")
+                || lower.startsWith("bal ") || lower.startsWith("balance ")) {
             String[] parts = cmd.split("\\s+");
-            String base = parts[0].toLowerCase();
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player == null) return;
 
@@ -88,20 +90,25 @@ public class ClientPlayNetworkHandlerMixin {
 
             if (parts.length == 1) {
                 ci.cancel();
-                if (base.equals("money")) sendMoneyFull();
-                else sendBalance(displaySelf, SpooferConfig.spoofedBalance);
-            } else if (parts.length == 2) {
+                sendBalance(displaySelf, SpooferConfig.spoofedBalance);
+                return;
+            }
+
+            if (parts.length == 2) {
                 String target = parts[1];
                 if (target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf)) {
                     ci.cancel();
-                    if (base.equals("money")) sendMoneyFull();
-                    else sendBalance(displaySelf, SpooferConfig.spoofedBalance);
-                } else if (PlayerBalanceTracker.hasBalance(target)) {
-                    ci.cancel();
-                    sendBalance(PlayerBalanceTracker.getDisplayName(target),
-                            PlayerBalanceTracker.getBalance(target));
+                    sendBalance(displaySelf, SpooferConfig.spoofedBalance);
                 }
+                // For other players: DO NOT cancel. Let the server reply so
+                // ChatBalanceListener can read the real balance.
             }
+            return;
+        }
+
+        if (lower.equals("money")) {
+            ci.cancel();
+            sendMoneyFull();
         }
     }
 
