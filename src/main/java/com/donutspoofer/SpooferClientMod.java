@@ -16,7 +16,6 @@ public class SpooferClientMod implements ClientModInitializer {
     public void onInitializeClient() {
         ConfigManager.load();
         PhantomConfig.load();
-        ElytraTooltipHandler.register();
         ClickGuiIntegration.register();
         PhantomVisuals.register();
         ChatBalanceListener.register();
@@ -34,7 +33,6 @@ public class SpooferClientMod implements ClientModInitializer {
                 if (client.currentScreen == null) client.setScreen(new SpooferScreen());
             }
             FakeNametagManager.tick(client);
-            FakeElytraManager.tick(client);
             FakePayManager.tick(client);
         });
     }
