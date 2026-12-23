@@ -7,9 +7,11 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Formatting;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,19 +57,43 @@ public class PlayerBalanceTracker {
         DISPLAY_NAMES.put(key, ign.trim());
     }
 
-    // Kept for compatibility with old calls
     public static void setBalance(String ign, double amount) {
         setRealBalance(ign, amount);
     }
 
     public static void addPayment(String ign, double amount) {
         if (ign == null || ign.trim().isEmpty()) return;
+
         String exact = getExactName(ign);
         String key = normalize(exact);
         if (key.isEmpty()) return;
+
         DISPLAY_NAMES.put(key, exact);
-        double current = FAKE_PAYMENTS.getOrDefault(key, 0.0);
-        FAKE_PAYMENTS.put(key, current + amount);
+
+        Set<String> keys = new HashSet<>();
+        keys.add(key);
+
+        String rawKey = normalize(ign);
+        if (!rawKey.isEmpty()) keys.add(rawKey);
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.world != null) {
+            for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
+                String pName = normalize(player.getName().getString());
+                String dName = normalize(player.getDisplayName().getString());
+                if (pName.equals(key) || dName.equals(key)
+                        || pName.equals(rawKey) || dName.equals(rawKey)) {
+                    keys.add(pName);
+                    keys.add(dName);
+                    break;
+                }
+            }
+        }
+
+        for (String k : keys) {
+            if (k.isEmpty()) continue;
+            FAKE_PAYMENTS.put(k, FAKE_PAYMENTS.getOrDefault(k, 0.0) + amount);
+        }
     }
 
     public static double getBalance(String ign) {
@@ -89,9 +115,15 @@ public class PlayerBalanceTracker {
 
     public static boolean hasBalance(PlayerEntity player) {
         if (player == null) return false;
-        if (hasBalance(player.getName().getString())) return true;
-        if (hasBalance(player.getDisplayName().getString())) return true;
-        return hasBalance(getExactName(player.getName().getString()));
+        String[] candidates = new String[] {
+                player.getName().getString(),
+                player.getDisplayName().getString(),
+                getExactName(player.getName().getString())
+        };
+        for (String c : candidates) {
+            if (hasBalance(c)) return true;
+        }
+        return false;
     }
 
     public static double getBalance(PlayerEntity player) {
