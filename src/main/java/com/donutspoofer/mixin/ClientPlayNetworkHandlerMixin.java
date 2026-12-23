@@ -1,129 +1,129 @@
+/*
+ * Decompiled with https://jar.tools
+ */
 package com.donutspoofer.mixin;
 
 import com.donutspoofer.FakeNametagManager;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Formatting;
+import net.minecraft.class_124;
+import net.minecraft.class_2561;
+import net.minecraft.class_2583;
+import net.minecraft.class_310;
+import net.minecraft.class_3417;
+import net.minecraft.class_5250;
+import net.minecraft.class_5251;
+import net.minecraft.class_634;
+import net.minecraft.class_746;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ClientPlayNetworkHandler.class)
+@Mixin(value={class_634.class})
 public class ClientPlayNetworkHandlerMixin {
-    private static final TextColor DONUT_GREEN = TextColor.fromRgb(0x00FF00);
+    private static final class_5251 DONUT_GREEN = class_5251.method_27717(65280);
 
-    @Inject(method = "sendChatCommand", at = @At("HEAD"), cancellable = true)
+    @Inject(method={"method_45730"}, at={@At(value="HEAD")}, cancellable=true)
     private void interceptCommand(String command, CallbackInfo ci) {
-        if (!SpooferConfig.enabled) return;
+        if (!SpooferConfig.enabled) {
+            return;
+        }
         String cmd = command.trim();
         String lower = cmd.toLowerCase();
-
         if (lower.startsWith("pay ")) {
             ci.cancel();
             String[] parts = cmd.split("\\s+");
             if (parts.length != 3) {
-                send(Text.literal("Usage: /pay <player> <amount>").formatted(Formatting.RED));
+                this.send((class_2561)class_2561.method_43470("Usage: /pay <player> <amount>").method_27692(class_124.field_1061));
                 return;
             }
             String target = parts[1];
             String displayTarget = PlayerBalanceTracker.getExactName(target);
             double payAmount = MoneyFormatter.parseInput(parts[2]);
-            if (payAmount <= 0) {
-                send(Text.literal("Invalid amount!").formatted(Formatting.RED));
+            if (payAmount <= 0.0) {
+                this.send((class_2561)class_2561.method_43470("Invalid amount!").method_27692(class_124.field_1061));
                 return;
             }
-            double tax = Math.max(1.0, Math.round(payAmount * 0.02));
+            double tax = Math.max(1.0, (double)Math.round(payAmount * 0.02));
             double total = payAmount + tax;
             if (SpooferConfig.spoofedBalance < total) {
-                send(Text.literal("You don't have enough money!").formatted(Formatting.RED));
+                this.send((class_2561)class_2561.method_43470("You don't have enough money!").method_27692(class_124.field_1061));
                 return;
             }
-
-            SpooferConfig.spoofedBalance -= total;
-
+            SpooferConfig.spoofedBalance = SpooferConfig.spoofedBalance - total;
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
             FakeNametagManager.refresh(displayTarget);
-
-            var player = MinecraftClient.getInstance().player;
+            class_746 player = class_310.method_1551().field_1724;
             if (player != null) {
-                player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.0f);
+                player.method_5783(class_3417.field_14627, 0.5f, 1f);
             }
-
-            MutableText msg = Text.empty()
-                    .append(Text.literal("You paid " + displayTarget + " ").setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
-                    .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false).withItalic(false)))
-                    .append(Text.literal(MoneyFormatter.formatPayAmount(payAmount)).setStyle(Style.EMPTY.withColor(Formatting.WHITE).withItalic(false)))
-                    .append(Text.literal(" (+").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)))
-                    .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false).withItalic(true)))
-                    .append(Text.literal(MoneyFormatter.formatChatAmount(tax) + " tax)").setStyle(Style.EMPTY.withColor(Formatting.GRAY).withItalic(true)));
-
-            send(msg);
+            class_5250 msg = class_2561.method_43473().method_10852(class_2561.method_43470("You paid " + displayTarget + " ").method_10862(class_2583.field_24360.method_10977(class_124.field_1068).method_10978(Boolean.valueOf(false)))).method_10852(class_2561.method_43470("$ ").method_10862(class_2583.field_24360.method_27703(DONUT_GREEN).method_10982(Boolean.valueOf(false)).method_10978(Boolean.valueOf(false)))).method_10852(class_2561.method_43470(MoneyFormatter.formatPayAmount(payAmount)).method_10862(class_2583.field_24360.method_10977(class_124.field_1068).method_10978(Boolean.valueOf(false)))).method_10852(class_2561.method_43470(" (+").method_10862(class_2583.field_24360.method_10977(class_124.field_1080).method_10978(Boolean.valueOf(true)))).method_10852(class_2561.method_43470("$ ").method_10862(class_2583.field_24360.method_27703(DONUT_GREEN).method_10982(Boolean.valueOf(false)).method_10978(Boolean.valueOf(true)))).method_10852(class_2561.method_43470(MoneyFormatter.formatChatAmount(tax) + " tax)").method_10862(class_2583.field_24360.method_10977(class_124.field_1080).method_10978(Boolean.valueOf(true))));
+            this.send(msg);
             return;
         }
-
-        if (lower.equals("bal") || lower.equals("balance") || lower.equals("money")
-                || lower.startsWith("bal ") || lower.startsWith("balance ") || lower.startsWith("money ")) {
+        if (lower.equals("bal") || lower.equals("balance") || lower.equals("money") || lower.startsWith("bal ") || lower.startsWith("balance ") || lower.startsWith("money ")) {
             String[] parts = cmd.split("\\s+");
             String base = parts[0].toLowerCase();
-            var player = MinecraftClient.getInstance().player;
-            if (player == null) return;
-
-            String self = player.getName().getString();
-            String displaySelf = (SpooferConfig.spoofName != null && !SpooferConfig.spoofName.isEmpty())
-                    ? SpooferConfig.spoofName : self;
-
+            class_746 player = class_310.method_1551().field_1724;
+            if (player == null) {
+                return;
+            }
+            String self = player.method_5477().getString();
+            String displaySelf = !(SpooferConfig.spoofName == null) && (!(SpooferConfig.spoofName.isEmpty())) ? SpooferConfig.spoofName : self;
             if (parts.length == 1) {
                 ci.cancel();
-                if (base.equals("money")) sendMoneyFull();
-                else sendBalance(displaySelf, SpooferConfig.spoofedBalance);
-            } else if (parts.length == 2) {
-                String target = parts[1];
-                ci.cancel();
-                if (target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf)) {
-                    if (base.equals("money")) sendMoneyFull();
-                    else sendBalance(displaySelf, SpooferConfig.spoofedBalance);
-                } else if (PlayerBalanceTracker.hasBalance(target)) {
-                    sendBalance(PlayerBalanceTracker.getDisplayName(target), PlayerBalanceTracker.getBalance(target));
+                if (base.equals("money")) {
+                    this.sendMoneyFull();
                 } else {
-                    sendBalance(target, 0.0);
+                    this.sendBalance(displaySelf, SpooferConfig.spoofedBalance);
+                }
+            } else {
+                if (parts.length == 2) {
+                    String target = parts[1];
+                    if (target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf)) {
+                        ci.cancel();
+                        if (base.equals("money")) {
+                            this.sendMoneyFull();
+                        } else {
+                            this.sendBalance(displaySelf, SpooferConfig.spoofedBalance);
+                        }
+                    } else {
+                        if (PlayerBalanceTracker.hasBalance(target)) {
+                            ci.cancel();
+                            this.sendBalance((String)PlayerBalanceTracker.getDisplayName(target), PlayerBalanceTracker.getBalance(target));
+                        }
+                    }
                 }
             }
         }
     }
 
     private void sendMoneyFull() {
-        var p = MinecraftClient.getInstance().player;
-        if (p == null) return;
-        MutableText t = Text.empty()
-                .append(Text.literal("You have ").formatted(Formatting.WHITE))
-                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
-                .append(Text.literal(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).formatted(Formatting.WHITE));
-        p.sendMessage(t, false);
-        p.sendMessage(t, true);
+        class_746 p = class_310.method_1551().field_1724;
+        if (p == null) {
+            return;
+        }
+        class_5250 t = class_2561.method_43473().method_10852(class_2561.method_43470("You have ").method_27692(class_124.field_1068)).method_10852(class_2561.method_43470("$ ").method_10862(class_2583.field_24360.method_27703(DONUT_GREEN).method_10982(Boolean.valueOf(false)))).method_10852(class_2561.method_43470(MoneyFormatter.formatFull(SpooferConfig.spoofedBalance)).method_27692(class_124.field_1068));
+        p.method_7353(t, false);
+        p.method_7353(t, true);
     }
 
     private void sendBalance(String name, double amount) {
-        var p = MinecraftClient.getInstance().player;
-        if (p == null) return;
-        MutableText t = Text.empty()
-                .append(Text.literal(name + " has ").formatted(Formatting.WHITE))
-                .append(Text.literal("$ ").setStyle(Style.EMPTY.withColor(DONUT_GREEN).withBold(false)))
-                .append(Text.literal(MoneyFormatter.formatScoreboard(amount)).formatted(Formatting.WHITE));
-        p.sendMessage(t, false);
-        p.sendMessage(t, true);
+        class_746 p = class_310.method_1551().field_1724;
+        if (p == null) {
+            return;
+        }
+        class_5250 t = class_2561.method_43473().method_10852(class_2561.method_43470(name + " has ").method_27692(class_124.field_1068)).method_10852(class_2561.method_43470("$ ").method_10862(class_2583.field_24360.method_27703(DONUT_GREEN).method_10982(Boolean.valueOf(false)))).method_10852(class_2561.method_43470(MoneyFormatter.formatScoreboard(amount)).method_27692(class_124.field_1068));
+        p.method_7353(t, false);
+        p.method_7353(t, true);
     }
 
-    private void send(Text t) {
-        var p = MinecraftClient.getInstance().player;
-        if (p != null) p.sendMessage(t, false);
+    private void send(class_2561 t) {
+        class_746 p = class_310.method_1551().field_1724;
+        if (p != null) {
+            p.method_7353(t, false);
+        }
     }
 }
