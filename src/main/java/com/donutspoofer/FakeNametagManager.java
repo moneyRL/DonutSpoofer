@@ -107,7 +107,7 @@ public class FakeNametagManager {
     private static void hideEntity(Entity e) {
         if (e == null || e.isRemoved()) return;
         if (HIDDEN_HOLOGRAMS.containsKey(e)) return;
-        HIDDEN_HOLOGRAMS.put(e, e.getPos());
+        HIDDEN_HOLOGRAMS.put(e, new Vec3d(e.getX(), e.getY(), e.getZ()));
         e.setPosition(e.getX(), -1000.0, e.getZ());
     }
 
@@ -192,9 +192,6 @@ public class FakeNametagManager {
 
         display.setLineWidth(200);
         display.setBillboardMode(BillboardMode.CENTER);
-        display.setShadow(true);
-        display.setSeeThrough(true);
-        display.setDefaultBackground(true);
         display.setBrightness(new Brightness(15, 15));
         display.setPosition(player.getX(), player.getY() + (double) player.getHeight() + 0.3, player.getZ());
         client.world.addEntity(display);
