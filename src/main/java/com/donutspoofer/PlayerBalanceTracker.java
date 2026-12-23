@@ -1,89 +1,173 @@
+/*
+ * Decompiled with https://jar.tools
+ */
 package com.donutspoofer;
 
+import com.donutspoofer.MoneyFormatter;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.class_124;
+import net.minecraft.class_1657;
+import net.minecraft.class_310;
+import net.minecraft.class_640;
 
-public final class PlayerBalanceTracker {
-    private PlayerBalanceTracker() {}
+public class PlayerBalanceTracker {
+    private static final Map<String, Double> BALANCES = new HashMap();
+    private static final Map<String, String> DISPLAY_NAMES = new HashMap();
+    private static final Pattern CHAT_BAL_PATTERN = Pattern.compile("(?i)^([.A-Za-z0-9_]{2,17}) has .*?([0-9]+(?:\\.[0-9]+)?[kKmMbBtT]?)");
 
-    private static final Map<String, String> DISPLAY_NAMES = new HashMap<>();
-    private static final Map<String, Double> SERVER_BALANCES = new HashMap<>();
-    private static final Map<String, Double> LOCAL_DELTAS = new HashMap<>();
-
-    private static final Pattern HAS_BALANCE_PATTERN = Pattern.compile(
-            "(?i)^([\\w.]{2,20})\\s+has\\s+\\$\\s*([0-9.,]+\\s*[KMBT]?)$"
-    );
-
-    public static void clear() {
-        DISPLAY_NAMES.clear();
-        SERVER_BALANCES.clear();
-        LOCAL_DELTAS.clear();
+    public static String normalize(String ign) {
+        if (ign == null) {
+            return "";
+        }
+        String firstLine = ign.split("\n")[0];
+        String s = class_124.method_539(firstLine).trim();
+        while (true) {
+            if (!s.startsWith(".")) break;
+            s = s.substring(1);
+        }
+        return s.toLowerCase(Locale.ROOT);
     }
 
-    public static void updateFromChat(String message) {
-        if (message == null || message.isBlank()) return;
-        String raw = message.replaceAll("§.", "").trim();
-        if (raw.isEmpty()) return;
-
-        Matcher m = HAS_BALANCE_PATTERN.matcher(raw);
-        if (m.find()) {
-            String name = m.group(1);
-            double amount = MoneyFormatter.parseInput(m.group(2));
-            if (amount >= 0) {
-                setServerBalance(name, amount);
+    public static void updateFromChat(String plainMessage) {
+        if (plainMessage == null) {
+            return;
+        }
+        String cleaned = plainMessage.trim();
+        Matcher matcher = CHAT_BAL_PATTERN.matcher(cleaned);
+        if (matcher.find()) {
+            String ign = matcher.group(1);
+            String amountStr = matcher.group(2);
+            double parsed = MoneyFormatter.parseInput(amountStr);
+            if (parsed >= 0.0) {
+                PlayerBalanceTracker.setBalance(ign, parsed);
             }
         }
     }
 
-    public static String normalize(String name) {
-        if (name == null) return "";
-        return name.trim().toLowerCase(Locale.ROOT);
+    public static void setBalance(String ign, double amount) {
+        if ((ign == null) || (!(!ign.trim().isEmpty()))) {
+            return;
+        }
+        String key = PlayerBalanceTracker.normalize(ign);
+        if (key.isEmpty()) {
+            return;
+        }
+        BALANCES.put(key, Double.valueOf(amount));
+        DISPLAY_NAMES.put(key, ign.trim());
     }
 
-    public static boolean hasBalance(String name) {
-        String key = normalize(name);
-        return SERVER_BALANCES.containsKey(key) || LOCAL_DELTAS.containsKey(key);
+    public static void addPayment(String ign, double amount) {
+        if ((ign == null) || (!(!ign.trim().isEmpty()))) {
+            return;
+        }
+        String exact = PlayerBalanceTracker.getExactName(ign);
+        String key = PlayerBalanceTracker.normalize(exact);
+        if (key.isEmpty()) {
+            return;
+        }
+        DISPLAY_NAMES.put(key, exact);
+        double current = ((Double)BALANCES.getOrDefault(key, Double.valueOf(0.0))).doubleValue();
+        BALANCES.put(key, Double.valueOf(current + amount));
     }
 
-    public static boolean hasServerBalance(String name) {
-        return SERVER_BALANCES.containsKey(normalize(name));
+    public static double getBalance(String ign) {
+        String key = PlayerBalanceTracker.normalize(ign);
+        return ((Double)BALANCES.getOrDefault(key, Double.valueOf(0.0))).doubleValue();
     }
 
-    public static double getBalance(String name) {
-        String key = normalize(name);
-        double server = SERVER_BALANCES.getOrDefault(key, 0.0);
-        double delta = LOCAL_DELTAS.getOrDefault(key, 0.0);
-        return server + delta;
+    public static boolean hasBalance(String ign) {
+        String key = PlayerBalanceTracker.normalize(ign);
+        return BALANCES.containsKey(key);
     }
 
-    public static double getServerBalance(String name) {
-        return SERVER_BALANCES.getOrDefault(normalize(name), 0.0);
+    public static String getDisplayName(String ign) {
+        String key = PlayerBalanceTracker.normalize(ign);
+        return (String)DISPLAY_NAMES.getOrDefault(key, ign);
     }
 
-    public static String getDisplayName(String name) {
-        String key = normalize(name);
-        return DISPLAY_NAMES.getOrDefault(key, name);
+    public static String getExactName(String ign) {
+        if (ign == null) {
+            return "";
+        }
+        String trimmed = ign.trim();
+        boolean hasDot = trimmed.startsWith(".");
+        String plain = hasDot ? trimmed.substring(1) : trimmed;
+        String plainLower = plain.toLowerCase(Locale.ROOT);
+        class_310 client = class_310.method_1551();
+        if (client != null) {
+            if (client.field_1687 != null) {
+                Iterator var6 = client.field_1687.method_18456().iterator();
+                while (true) {
+                    if (!var6.hasNext()) break;
+                    class_1657 player = (class_1657)var6.next();
+                    String[] tmp0 = new String[3];
+                    tmp0[0] = player.method_5477().getString();
+                    tmp0[1] = player.method_7334().name();
+                    tmp0[2] = player.method_5476().getString();
+                    String[] candidates = tmp0;
+                    String[] var9 = candidates;
+                    int var10 = var9.length;
+                    int var11 = 0;
+                    while (var11 < var10) {
+                        String candidate = var9[var11];
+                        if (candidate == null) {
+                            var11++;
+                            continue;
+                        }
+                        String firstLine = candidate.split("\n")[0];
+                        String stripped = class_124.method_539(firstLine).trim();
+                        String withoutDot = stripped.startsWith(".") ? stripped.substring(1) : stripped;
+                        if (withoutDot.equalsIgnoreCase(plainLower)) {
+                            return stripped;
+                        }
+                        var11++;
+                    }
+                }
+            }
+        }
+        if (client != null) {
+            if (client.method_1562() != null) {
+                Iterator var6 = client.method_1562().method_2880().iterator();
+                while (true) {
+                    if (!var6.hasNext()) break;
+                    class_640 entry = (class_640)var6.next();
+                    String profileName = entry.method_2966().name();
+                    if (profileName != null) {
+                        if (profileName.equalsIgnoreCase(plainLower)) {
+                            return (hasDot ? "." : "") + profileName;
+                        }
+                    }
+                    if (entry.method_2971() == null) {
+                        continue;
+                    }
+                    String firstLine = entry.method_2971().getString().split("\n")[0];
+                    String display = class_124.method_539(firstLine).trim();
+                    String withoutDot = display.startsWith(".") ? display.substring(1) : display;
+                    if (!withoutDot.equalsIgnoreCase(plainLower)) {
+                        continue;
+                    }
+                    return display;
+                }
+            }
+        }
+        String stored = (String)DISPLAY_NAMES.get(plainLower);
+        if (!(stored == null) && (!(stored.isEmpty()))) {
+            return stored;
+        }
+        return trimmed;
     }
 
-    public static String getExactName(String name) {
-        String key = normalize(name);
-        return DISPLAY_NAMES.getOrDefault(key, name);
+    public static void clear() {
+        BALANCES.clear();
+        DISPLAY_NAMES.clear();
     }
 
-    public static void setServerBalance(String name, double amount) {
-        if (name == null || name.isBlank()) return;
-        String key = normalize(name);
-        DISPLAY_NAMES.putIfAbsent(key, name);
-        SERVER_BALANCES.put(key, Math.max(0.0, amount));
-    }
-
-    public static void addPayment(String name, double amount) {
-        if (name == null || name.isBlank() || amount <= 0) return;
-        String key = normalize(name);
-        DISPLAY_NAMES.putIfAbsent(key, name);
-        LOCAL_DELTAS.put(key, LOCAL_DELTAS.getOrDefault(key, 0.0) + amount);
+    public static Map<String, Double> getAllBalances() {
+        return (Map<String, Double>)(Map)BALANCES;
     }
 }
