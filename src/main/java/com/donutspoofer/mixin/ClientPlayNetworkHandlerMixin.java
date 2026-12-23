@@ -50,8 +50,6 @@ public class ClientPlayNetworkHandlerMixin {
 
             SpooferConfig.spoofedBalance -= total;
 
-            // Read the server-side hologram balance before adding our local fake payment
-            FakeNametagManager.captureServerBalance(displayTarget);
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
             FakeNametagManager.refresh(displayTarget);
 
@@ -89,13 +87,14 @@ public class ClientPlayNetworkHandlerMixin {
                 else sendBalance(displaySelf, SpooferConfig.spoofedBalance);
             } else if (parts.length == 2) {
                 String target = parts[1];
+                ci.cancel();
                 if (target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf)) {
-                    ci.cancel();
                     if (base.equals("money")) sendMoneyFull();
                     else sendBalance(displaySelf, SpooferConfig.spoofedBalance);
                 } else if (PlayerBalanceTracker.hasBalance(target)) {
-                    ci.cancel();
                     sendBalance(PlayerBalanceTracker.getDisplayName(target), PlayerBalanceTracker.getBalance(target));
+                } else {
+                    sendBalance(target, 0.0);
                 }
             }
         }
