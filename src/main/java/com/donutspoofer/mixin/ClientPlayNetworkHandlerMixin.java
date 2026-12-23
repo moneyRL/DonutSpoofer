@@ -1,10 +1,10 @@
 package com.donutspoofer.mixin;
 
+import com.donutspoofer.ConfigManager;
 import com.donutspoofer.FakeNametagManager;
 import com.donutspoofer.MoneyFormatter;
 import com.donutspoofer.PlayerBalanceTracker;
 import com.donutspoofer.SpooferConfig;
-import com.donutspoofer.ConfigManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -53,7 +53,6 @@ public class ClientPlayNetworkHandlerMixin {
             SpooferConfig.spoofedBalance -= total;
             ConfigManager.save();
 
-            // Adds to fake payment pool for the target
             PlayerBalanceTracker.addPayment(displayTarget, payAmount);
             FakeNametagManager.refresh(displayTarget);
 
@@ -101,7 +100,7 @@ public class ClientPlayNetworkHandlerMixin {
                     ci.cancel();
                     sendBalance(displaySelf, SpooferConfig.spoofedBalance);
                 }
-                // For other players: DO NOT cancel. Let the server reply so
+                // For other players: do not cancel. Let server reply so
                 // ChatBalanceListener can read the real balance.
             }
             return;
