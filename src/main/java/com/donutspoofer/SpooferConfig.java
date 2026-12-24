@@ -12,8 +12,7 @@ public class SpooferConfig {
     public static int theme = 0;
     public static boolean soundEnabled = true;
 
-    // Legacy fake-elytra config fields kept only so ConfigManager compiles.
-    // Nothing uses them anymore.
+    // Legacy fields kept only so ConfigManager compiles unchanged.
     public static boolean fakeElytra = false;
     public static double elytraPrice = 722_000_000.0;
 
