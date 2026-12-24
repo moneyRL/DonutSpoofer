@@ -120,9 +120,8 @@ public class ClientPlayNetworkHandlerMixin {
                 if (target.equalsIgnoreCase(self) || target.equalsIgnoreCase(displaySelf)) {
                     ci.cancel();
                     sendBalance(displaySelf, SpooferConfig.spoofedBalance);
-                    return;
                 }
-                // Other players: DO NOT CANCEL. Let server answer with current balance.
+                // Other players: let server reply so real balance is refreshed.
             }
             return;
         }
