@@ -71,10 +71,10 @@ public class ClientPlayNetworkHandlerMixin {
                 FakeNametagManager.refresh(displayTarget);
             } else {
                 PlayerBalanceTracker.queuePayment(displayTarget, payAmount);
-                ChatBalanceListener.queueHiddenQuery(target);
+                ChatBalanceListener.queueHiddenQuery(displayTarget);
                 MinecraftClient mc = MinecraftClient.getInstance();
                 if (mc.getNetworkHandler() != null) {
-                    mc.getNetworkHandler().sendChatCommand("bal " + target);
+                    mc.getNetworkHandler().sendChatCommand("bal " + displayTarget);
                 }
             }
 
@@ -121,7 +121,6 @@ public class ClientPlayNetworkHandlerMixin {
                     ci.cancel();
                     sendBalance(displaySelf, SpooferConfig.spoofedBalance);
                 }
-                // Other players: let server reply so real balance is refreshed.
             }
             return;
         }
