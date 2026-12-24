@@ -29,6 +29,17 @@ public class PlayerBalanceTracker {
         return s.toLowerCase(Locale.ROOT);
     }
 
+    private static void putDisplayName(String key, String name) {
+        if (key == null || key.isEmpty() || name == null) return;
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()) return;
+        String existing = DISPLAY_NAMES.get(key);
+        if (existing == null || existing.isEmpty()
+                || (trimmed.startsWith(".") && !existing.startsWith("."))) {
+            DISPLAY_NAMES.put(key, trimmed);
+        }
+    }
+
     public static void updateFromChat(String rawMessage) {
         if (rawMessage == null) return;
         String cleaned = Formatting.strip(rawMessage).trim();
@@ -47,7 +58,7 @@ public class PlayerBalanceTracker {
         String key = normalize(ign);
         if (key.isEmpty()) return;
         REAL_BALANCES.put(key, amount);
-        DISPLAY_NAMES.put(key, ign.trim());
+        putDisplayName(key, ign);
     }
 
     public static void setBalance(String ign, double amount) {
@@ -59,7 +70,7 @@ public class PlayerBalanceTracker {
         String exact = getExactName(ign);
         String key = normalize(exact);
         if (key.isEmpty()) return;
-        DISPLAY_NAMES.put(key, exact);
+        putDisplayName(key, exact);
         FAKE_PAYMENTS.put(key, FAKE_PAYMENTS.getOrDefault(key, 0.0) + amount);
     }
 
@@ -68,7 +79,7 @@ public class PlayerBalanceTracker {
         String exact = getExactName(ign);
         String key = normalize(exact);
         if (key.isEmpty()) return;
-        DISPLAY_NAMES.put(key, exact);
+        putDisplayName(key, exact);
         PENDING_PAYMENTS.put(key, PENDING_PAYMENTS.getOrDefault(key, 0.0) + amount);
     }
 
@@ -145,40 +156,66 @@ public class PlayerBalanceTracker {
         String plainLower = plain.toLowerCase(Locale.ROOT);
 
         MinecraftClient client = MinecraftClient.getInstance();
+
         if (client != null && client.world != null) {
+            String best = null;
             for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
                 String[] candidates = new String[]{
+                        player.getDisplayName().getString(),
                         player.getName().getString(),
-                        player.getGameProfile().name(),
-                        player.getDisplayName().getString()
+                        player.getGameProfile().name()
                 };
                 for (String candidate : candidates) {
                     if (candidate == null) continue;
                     String firstLine = candidate.split("\n")[0];
                     String stripped = Formatting.strip(firstLine).trim();
                     String withoutDot = stripped.startsWith(".") ? stripped.substring(1) : stripped;
-                    if (withoutDot.equalsIgnoreCase(plainLower)) return stripped;
+                    if (withoutDot.equalsIgnoreCase(plainLower)) {
+                        if (stripped.startsWith(".")) {
+                            best = stripped;
+                            break;
+                        }
+                        if (best == null) best = stripped;
+                    }
                 }
+                if (best != null && best.startsWith(".")) break;
+            }
+            if (best != null) {
+                return hasDot && !best.startsWith(".") ? "." + best : best;
             }
         }
 
         if (client != null && client.getNetworkHandler() != null) {
+            String best = null;
             for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
-                String profileName = entry.getProfile().name();
-                if (profileName != null && profileName.equalsIgnoreCase(plainLower)) {
-                    return (hasDot ? "." : "") + profileName;
-                }
                 if (entry.getDisplayName() != null) {
                     String firstLine = entry.getDisplayName().getString().split("\n")[0];
                     String display = Formatting.strip(firstLine).trim();
                     String withoutDot = display.startsWith(".") ? display.substring(1) : display;
-                    if (withoutDot.equalsIgnoreCase(plainLower)) return display;
+                    if (withoutDot.equalsIgnoreCase(plainLower)) {
+                        if (display.startsWith(".")) return display;
+                        if (best == null) best = display;
+                    }
                 }
+                String profileName = entry.getProfile().name();
+                if (profileName != null) {
+                    String withoutDot = profileName.startsWith(".") ? profileName.substring(1) : profileName;
+                    if (withoutDot.equalsIgnoreCase(plainLower)) {
+                        if (profileName.startsWith(".")) return profileName;
+                        if (best == null) best = profileName;
+                    }
+                }
+            }
+            if (best != null) {
+                return hasDot && !best.startsWith(".") ? "." + best : best;
             }
         }
 
         String stored = DISPLAY_NAMES.get(plainLower);
-        return stored != null && !stored.isEmpty() ? stored : trimmed;
+        if (stored != null && !stored.isEmpty()) {
+            return hasDot && !stored.startsWith(".") ? "." + stored : stored;
+        }
+        return trimmed;
     }
 
     public static void clear() {
