@@ -29,17 +29,6 @@ public class PlayerBalanceTracker {
         return s.toLowerCase(Locale.ROOT);
     }
 
-    private static void putDisplayName(String key, String name) {
-        if (key == null || key.isEmpty() || name == null) return;
-        String trimmed = name.trim();
-        if (trimmed.isEmpty()) return;
-        String existing = DISPLAY_NAMES.get(key);
-        if (existing == null || existing.isEmpty()
-                || (trimmed.startsWith(".") && !existing.startsWith("."))) {
-            DISPLAY_NAMES.put(key, trimmed);
-        }
-    }
-
     public static void updateFromChat(String rawMessage) {
         if (rawMessage == null) return;
         String cleaned = Formatting.strip(rawMessage).trim();
@@ -58,7 +47,7 @@ public class PlayerBalanceTracker {
         String key = normalize(ign);
         if (key.isEmpty()) return;
         REAL_BALANCES.put(key, amount);
-        putDisplayName(key, ign);
+        DISPLAY_NAMES.put(key, ign.trim());
     }
 
     public static void setBalance(String ign, double amount) {
@@ -70,7 +59,7 @@ public class PlayerBalanceTracker {
         String exact = getExactName(ign);
         String key = normalize(exact);
         if (key.isEmpty()) return;
-        putDisplayName(key, exact);
+        DISPLAY_NAMES.put(key, exact);
         FAKE_PAYMENTS.put(key, FAKE_PAYMENTS.getOrDefault(key, 0.0) + amount);
     }
 
@@ -79,7 +68,7 @@ public class PlayerBalanceTracker {
         String exact = getExactName(ign);
         String key = normalize(exact);
         if (key.isEmpty()) return;
-        putDisplayName(key, exact);
+        DISPLAY_NAMES.put(key, exact);
         PENDING_PAYMENTS.put(key, PENDING_PAYMENTS.getOrDefault(key, 0.0) + amount);
     }
 
@@ -168,9 +157,7 @@ public class PlayerBalanceTracker {
                     String firstLine = candidate.split("\n")[0];
                     String stripped = Formatting.strip(firstLine).trim();
                     String withoutDot = stripped.startsWith(".") ? stripped.substring(1) : stripped;
-                    if (withoutDot.equalsIgnoreCase(plainLower)) {
-                        return hasDot && !stripped.startsWith(".") ? "." + stripped : stripped;
-                    }
+                    if (withoutDot.equalsIgnoreCase(plainLower)) return stripped;
                 }
             }
         }
@@ -185,9 +172,7 @@ public class PlayerBalanceTracker {
                     String firstLine = entry.getDisplayName().getString().split("\n")[0];
                     String display = Formatting.strip(firstLine).trim();
                     String withoutDot = display.startsWith(".") ? display.substring(1) : display;
-                    if (withoutDot.equalsIgnoreCase(plainLower)) {
-                        return hasDot && !display.startsWith(".") ? "." + display : display;
-                    }
+                    if (withoutDot.equalsIgnoreCase(plainLower)) return display;
                 }
             }
         }
