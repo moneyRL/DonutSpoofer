@@ -74,6 +74,10 @@ public final class ChatBalanceListener {
                             cancel = true;
                             continue;
                         }
+                        if (overlay) {
+                            cancel = true;
+                            continue;
+                        }
                         double total = PlayerBalanceTracker.getBalance(ign);
                         sendBalanceLine(ign, total);
                         cancel = true;
@@ -124,7 +128,6 @@ public final class ChatBalanceListener {
         isInjecting = true;
         try {
             p.sendMessage(t, false);
-            p.sendMessage(t, true);
         } finally {
             isInjecting = false;
         }
