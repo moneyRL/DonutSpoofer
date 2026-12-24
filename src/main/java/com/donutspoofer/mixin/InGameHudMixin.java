@@ -47,7 +47,10 @@ public class InGameHudMixin {
         if (matcher.find()) {
             String ign = matcher.group(1);
 
-            PlayerBalanceTracker.updateFromChat(clean);
+            if (ChatBalanceListener.isHiddenQuery(ign)) {
+                return Text.empty();
+            }
+
             double total = PlayerBalanceTracker.getBalance(ign);
 
             String display = PlayerBalanceTracker.getDisplayName(ign);
